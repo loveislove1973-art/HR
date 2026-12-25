@@ -106,3 +106,9 @@ tr:hover td{background:#fff8ef}
 @media(max-width:900px){.login-logo{width:158px;height:180px}.top-logo{width:56px;height:64px}.side-logo{width:82px;height:93px}}
 @media(max-width:520px){.login-logo{width:140px;height:159px}.footer-logo{width:66px;height:75px}}
 @media print{.print-logo{width:88px;height:100px;padding:5px}}
+
+/* مديرو النظام والصلاحيات */
+.perm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.6rem}
+.perm-item{display:flex;align-items:center;justify-content:space-between;gap:.6rem;background:#fff;border:1px solid #e7dcc8;border-radius:12px;padding:.55rem .7rem;font-weight:600}
+.perm-item select{width:auto;min-width:118px}
+@media(max-width:520px){.perm-grid{grid-template-columns:1fr}.perm-item select{min-width:104px}}
