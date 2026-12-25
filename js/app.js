@@ -355,7 +355,7 @@ async function generatePayroll(){
 }
 function render(){
  if(!canModule(state.module))state.module="dashboard";
- renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;
+ renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;document.title=m.title+" | شؤون العاملين | مدارس أجيال الحديثة الأهلية";$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
  $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":"بحث وإضافة وتعديل وتصدير وطباعة";
  if(state.module==="dashboard")renderDashboard();else if(state.module==="reports")renderReports();else renderList(state.module);
 }
@@ -376,7 +376,7 @@ $("#logoutBtn").onclick=async()=>{try{if(apiMode())await api("logout")}catch(e){
 $("#menuBtn").onclick=()=>$("#sidebar").classList.toggle("open");
 $("#modalClose").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
 $("#drawerClose").onclick=()=>$("#drawer").classList.add("hidden");$("#drawer").onclick=e=>{if(e.target.id==="drawer")$("#drawer").classList.add("hidden")};
-$("#printBtn").onclick=()=>window.print();
+$("#printBtn").onclick=()=>{const m=MODULES[state.module];$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA",{weekday:"long",year:"numeric",month:"long",day:"numeric"});window.print()};
 $("#alertsBtn").onclick=()=>{state.module="alerts";render()};
 $("#importFile").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
 if(apiMode()){$("#demoBox").innerHTML="<b>متصل بـ Google Sheet</b><span>سجل الدخول بالمستخدم الذي أنشأه مدير النظام في الخادم.</span>";$("#loginPass").value=""}
