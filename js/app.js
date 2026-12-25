@@ -209,7 +209,7 @@ function fieldInput(f,row){
 function openForm(key,row){
  const m=MODULES[key];$("#modalTitle").textContent=(row?"تعديل ":"إضافة ")+m.title;
  $("#modalBody").innerHTML=`<form id="crudForm"><div class="form-grid">${m.fields.map(f=>`<label>${esc(f.label)}${fieldInput(f,row)}</label>`).join("")}</div>
- ${key==="users"?`<p class="muted">كلمة المرور لا تُحفظ هنا. في وضع Google Sheet ينشئ المدير المستخدم من الخادم أو يعيد تعيين كلمة المرور، وتُحفظ مجزأة فقط.</p>`:""}
+ ${key==="users"?`<p class="muted">كلمة المرور لا تُحفظ هنا. الحد الأدنى 6 حروف، وفي وضع Google Sheet ينشئ المدير المستخدم من الخادم أو يعيد تعيين كلمة المرور، وتُحفظ مجزأة فقط.</p>`:""}
  <div class="form-actions"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" id="cancelForm">إلغاء</button></div></form>`;
  $("#modal").classList.remove("hidden");$("#cancelForm").onclick=closeModal;
  $("#crudForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),obj={...(row||{}),id:row?.id||uid(key.slice(0,3))};m.fields.forEach(f=>{let v=fd.get(f.key);if(f.type==="money"||f.type==="number")v=Number(v||0);obj[f.key]=v});
@@ -379,5 +379,5 @@ $("#drawerClose").onclick=()=>$("#drawer").classList.add("hidden");$("#drawer").
 $("#printBtn").onclick=()=>{const m=MODULES[state.module];$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA",{weekday:"long",year:"numeric",month:"long",day:"numeric"});window.print()};
 $("#alertsBtn").onclick=()=>{state.module="alerts";render()};
 $("#importFile").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
-if(apiMode()){$("#demoBox").innerHTML="<b>متصل بـ Google Sheet</b><span>سجل الدخول بالمستخدم الذي أنشأه مدير النظام في الخادم.</span>";$("#loginPass").value=""}
+if(apiMode()){$("#demoBox").innerHTML="<b>متصل بـ Google Sheet</b><span>سجل الدخول بالمستخدم الذي أنشأه مدير النظام في الخادم. الحد الأدنى لكلمة المرور 6 حروف.</span>";$("#loginPass").value=""}
 })();

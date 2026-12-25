@@ -1,8 +1,6 @@
-// ضع رابط نشر Apps Script هنا بعد إنشاء Google Sheet ولصق Code.gs.
-// مثال: https://script.google.com/macros/s/XXXX/exec
-// اتركه فارغًا للوضع التجريبي المحلي ببيانات وهمية.
+// رابط نشر Apps Script المرتبط بقاعدة بيانات Google Sheet لنظام شؤون العاملين.
 window.HR_CONFIG = {
-  API_URL: "",
+  API_URL: "https://script.google.com/macros/s/AKfycbzHy4zFA1k07ZOF8r5btMQOpKL-Uz-znfDaCPsR_kn1_Vg9nHNaMNr5eO8ZIahpS0iZ/exec",
   COMPANY_NAME: "مدارس أجيال الحديثة الأهلية في المدينة المنورة",
-  DEMO_MODE: true
+  DEMO_MODE: false
 };
