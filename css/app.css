@@ -71,3 +71,26 @@ tr:hover td{background:#fff8ef}
  .card{border:1px solid #d9c9b0;break-inside:avoid}
  th{background:#f4ede1!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* اعتماد فكرة وإشراف وتصميم وبرمجة النظام */
+.system-credits{margin-top:1rem;background:linear-gradient(135deg,#fff8ef,#fff3d6);border:1px solid #ecd9ae;border-inline-start:5px solid var(--yellow);border-radius:16px;padding:.85rem 1rem;display:grid;gap:.35rem;color:var(--brown);font-size:.94rem;line-height:1.7}
+.system-credits small{color:var(--brown2);font-weight:700;unicode-bidi:isolate}
+.side-credits{display:grid;gap:.25rem;background:rgba(255,255,255,.08);border:1px solid rgba(240,193,58,.35);border-radius:14px;padding:.7rem .8rem;color:#fff8ec;font-size:.82rem;line-height:1.65}
+.side-credits small{color:var(--yellow);font-weight:800;text-align:left;unicode-bidi:isolate}
+.footer-credits{opacity:.95!important;font-weight:700}
+.report-credit{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:linear-gradient(135deg,var(--brown),var(--brown2));color:#fff8ec;border-bottom:4px solid var(--yellow);border-radius:18px;padding:.85rem 1.1rem;margin-bottom:1rem;box-shadow:0 8px 24px rgba(75,42,23,.12)}
+.report-credit small{color:var(--yellow);font-weight:900;unicode-bidi:isolate}
+.about-card{text-align:center;padding:1.6rem 1.2rem}
+.about-icon{width:64px;height:64px;margin:0 auto .7rem;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,var(--yellow),var(--orange));font-size:1.9rem}
+.about-card h3{color:var(--orange);margin:.2rem 0 .5rem}
+.about-name{font-size:1.35rem;font-weight:900;color:var(--brown);margin:.2rem 0;line-height:1.7}
+.about-name-en{font-weight:900;color:var(--brown2);margin:.1rem 0}
+.about-system{margin-top:1rem;line-height:1.9}
+.print-credit{font-weight:800}
+@media(max-width:520px){.system-credits{font-size:.9rem}.report-credit{justify-content:center;text-align:center}.about-name{font-size:1.18rem}}
+@media print{
+ .about-grid,.about-system{display:none!important}
+ .report-credit{background:#fff!important;color:var(--brown)!important;border:1px solid #d9c9b0;border-bottom:3px solid var(--yellow);box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .report-credit small{color:var(--brown2)}
+ .print-credit{color:var(--brown)!important}
+}

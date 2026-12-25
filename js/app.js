@@ -35,14 +35,15 @@ const MODULES={
  reports:{title:"التقارير والحاسبات",icon:"📊",group:"الإدارة"},
  users:{title:"المستخدمون والصلاحيات",icon:"🔐",group:"الإدارة",fields:[F("username","اسم المستخدم"),F("display_name","الاسم"),F("role","الدور","select",["admin","hr","payroll","manager","viewer"]),F("branch_scope","نطاق الفرع"),F("department_scope","نطاق القسم"),F("status","الحالة","select",["نشط","موقوف"])]},
  audit:{title:"سجل التدقيق",icon:"🧾",group:"الإدارة",fields:[F("created_at","الوقت"),F("username","المستخدم"),F("action","الإجراء"),F("entity","القسم"),F("entity_id","المعرف"),F("details","التفاصيل","textarea")]},
- settings:{title:"الإعدادات والقواعد",icon:"⚙",group:"الإدارة",fields:[F("key","المفتاح"),F("value","القيمة"),F("effective_from","ساري من","date"),F("description","الوصف","textarea")]}
+ settings:{title:"الإعدادات والقواعد",icon:"⚙",group:"الإدارة",fields:[F("key","المفتاح"),F("value","القيمة"),F("effective_from","ساري من","date"),F("description","الوصف","textarea")]},
+ about:{title:"عن النظام",icon:"ℹ️",group:"الإدارة"}
 };
 const ROLE_MODULES={
  admin:Object.keys(MODULES),
- hr:["dashboard","employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","reports","audit"],
- payroll:["dashboard","employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","reports"],
- manager:["dashboard","employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","reports"],
- viewer:["dashboard","employees","alerts","reports","nitaqat"]
+ hr:["dashboard","employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","reports","audit","about"],
+ payroll:["dashboard","employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","reports","about"],
+ manager:["dashboard","employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","reports","about"],
+ viewer:["dashboard","employees","alerts","reports","nitaqat","about"]
 };
 const READ_ONLY_ROLES=["viewer"];
 let state={user:null,module:"dashboard",data:{},search:"",statusFilter:"",token:sessionStorage.getItem("hr_token")||""};
@@ -181,7 +182,7 @@ function renderDashboard(){
 function setting(key,fallback){const s=(state.data.settings||[]).find(x=>x.key===key);return s?Number(s.value):fallback}
 function renderReports(){
  const emps=state.data.employees||[];
- $("#content").innerHTML=`<div class="grid two">
+ $("#content").innerHTML=`<div class="report-credit"><span>تصميم وبرمجة التقارير: <b>المهندسة فاتن السعيد البيلي</b></span><small dir="ltr">Eng. Faten Elsaid Elbeyaly</small></div><div class="grid two">
  <div class="card"><h3>تقارير جاهزة</h3><div class="report-list">
  ${[["employees","كشف العاملين"],["contracts","العقود وحالة قوى"],["iqamas","الإقامات القريبة من الانتهاء"],["work_permits","رخص العمل والمقابل المالي"],["gosi","التأمينات الاجتماعية"],["medical","التأمين الطبي والمعالون"],["attendance","الحضور والغياب"],["leaves","الإجازات"],["payroll","مسير الرواتب وحماية الأجور"],["alerts","كل التنبيهات"],["audit","سجل التدقيق"]].filter(x=>canModule(x[0])||x[0]==="audit"&&state.user.role==="admin").map(x=>`<button class="btn report-btn" data-report="${x[0]}"><span>${x[1]}</span><span>CSV / طباعة ←</span></button>`).join("")}
  </div><p class="muted">التصدير يحترم صلاحيات المستخدم، ويُسجل في التدقيق.</p></div>
@@ -353,11 +354,18 @@ async function generatePayroll(){
  }
  toast("تم توليد مسير "+period);render();
 }
+function renderAbout(){
+ $("#content").innerHTML=`<div class="grid two about-grid">
+  <section class="card about-card"><div class="about-icon">💡</div><h3>فكرة وإشراف</h3><p class="about-name">السعيد محمد عبدالعزيز البيلي</p><p class="muted">مشرف القدرات والتحصيل الدراسي بمدارس أجيال الحديثة الأهلية في المدينة المنورة.</p></section>
+  <section class="card about-card"><div class="about-icon">💻</div><h3>تصميم وبرمجة</h3><p class="about-name">المهندسة فاتن السعيد البيلي</p><p class="about-name-en" dir="ltr">Eng. Faten Elsaid Elbeyaly</p><p class="muted">مهندسة برمجيات Flutter.</p></section>
+ </div>
+ <section class="card about-system"><h3>نظام شؤون العاملين</h3><p>نظام ويب لمدارس أجيال الحديثة الأهلية في المدينة المنورة — «صناعة التميز» — لإدارة ملفات العاملين والعقود والإقامات والتأمينات والحضور والإجازات والرواتب والتقارير بصلاحيات وسجل تدقيق.</p></section>`;
+}
 function render(){
  if(!canModule(state.module))state.module="dashboard";
  renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;document.title=m.title+" | شؤون العاملين | مدارس أجيال الحديثة الأهلية";$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
- $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":"بحث وإضافة وتعديل وتصدير وطباعة";
- if(state.module==="dashboard")renderDashboard();else if(state.module==="reports")renderReports();else renderList(state.module);
+ $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":state.module==="about"?"فكرة وإشراف وتصميم وبرمجة النظام":"بحث وإضافة وتعديل وتصدير وطباعة";
+ if(state.module==="dashboard")renderDashboard();else if(state.module==="reports")renderReports();else if(state.module==="about")renderAbout();else renderList(state.module);
 }
 async function enterApp(user,data){
  state.user=user;if(data)state.data=data;
