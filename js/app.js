@@ -3,11 +3,11 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid=p=>p+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Riyadh",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const addDays=(d,n)=>{const x=new Date(d||today());x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 const daysUntil=d=>d?Math.ceil((new Date(d)-new Date(today()))/86400000):9999;
 const fmtMoney=v=>Number(v||0).toLocaleString("ar-SA-u-nu-latn",{minimumFractionDigits:2,maximumFractionDigits:2})+" ر.س";
-const fmtDate=d=>d?new Date(d+"T00:00:00").toLocaleDateString("ar-SA",{year:"numeric",month:"short",day:"numeric"}):"—";
+const fmtDate=d=>d?new Date(d+"T00:00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{year:"numeric",month:"short",day:"numeric"}):"—";
 const F=(key,label,type="text",options)=>({key,label,type,options});
 const statusOpts=["نشط","قيد الإجراء","مكتمل","منتهي","موقوف","مرفوض","معتمد","مسودة"];
 const MODULES={
@@ -53,7 +53,7 @@ function parsePerms(v){if(!v)return null;if(typeof v==="object")return v;try{con
 function defaultPerms(role){const o={};(ROLE_MODULES[role]||[]).forEach(m=>{if(m!=="dashboard"&&m!=="about")o[m]=(role==="viewer"||m==="audit")?"view":"edit"});return o}
 function userPerms(u=state.user){if(!u)return{};if(u.role==="admin"){const o={};PERM_MODULES.forEach(m=>o[m]="edit");return o}return parsePerms(u.permissions)||defaultPerms(u.role)}
 let state={user:null,module:"dashboard",data:{},search:"",statusFilter:"",token:sessionStorage.getItem("hr_token")||""};
-const apiMode=()=>Boolean(window.HR_CONFIG?.API_URL);
+const apiMode=()=>Boolean(window.HR_CONFIG?.API_URL);const demoMode=()=>!apiMode()&&window.HR_CONFIG?.DEMO_MODE===true;
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),3600)}
 function empName(id){const e=(state.data.employees||[]).find(x=>x.id===id);return e?e.name_ar:"—"}
 function canEdit(m){if(!state.user)return false;if(state.user.role==="admin")return true;if(m==="users"||m==="audit"||m==="settings")return false;if(m)return userPerms()[m]==="edit";return Object.values(userPerms()).includes("edit")}
@@ -121,7 +121,7 @@ function valueHtml(moduleKey,field,row){
  if(field.type==="money")return esc(fmtMoney(v));
  if(field.type==="date")return esc(fmtDate(v));
  if(field.key==="status"||field.key.endsWith("_status")){const cls=v==="نشط"||v==="معتمد"||v==="مكتمل"?"":v==="موقوف"||v==="مرفوض"?"red":v==="قيد الإجراء"||v==="مسودة"?"amber":"blue";return `<span class="badge ${cls}">${esc(v||"—")}</span>`}
- if(field.key==="drive_url"&&v)return `<a href="${esc(v)}" target="_blank" rel="noopener">فتح المستند</a>`;
+ if(field.key==="drive_url"&&v){let u="";try{const parsed=new URL(v);if(parsed.protocol==="https:")u=parsed.href}catch(e){}return u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">فتح المستند</a>`:esc(v)}
  return esc(v??"—")||"—";
 }
 function filteredRows(key){
@@ -136,17 +136,17 @@ function toolbar(key){
  const statuses=[...new Set((state.data[key]||[]).map(r=>r.status||r.employment_status).filter(Boolean))];
  return `<div class="toolbar"><input class="search" id="searchInput" placeholder="بحث بالاسم أو الرقم أو أي معلومة…" value="${esc(state.search)}">
  <select id="statusFilter"><option value="">كل الحالات</option>${statuses.map(s=>`<option ${state.statusFilter===s?"selected":""}>${esc(s)}</option>`).join("")}</select><div class="spacer"></div>
- ${key==="payroll"&&canEdit(key)?`<button class="btn gold" id="generatePayroll">توليد مسير الشهر</button><button class="btn" id="wpsExport">تصدير ملف مدد/WPS</button>`:""}
+ ${key==="payroll"&&canEdit(key)?`<button class="btn gold" id="generatePayroll">توليد مسير الشهر</button><button class="btn" id="wpsExport">تصدير CSV مراجعة داخلي</button>`:""}
  ${key==="alerts"&&canEdit(key)?`<button class="btn gold" id="saveAlerts">حفظ التنبيهات المحسوبة</button>`:""}
- <button class="btn" id="exportBtn">تصدير CSV</button>${key==="employees"&&state.user?.role==="admin"?`<button class="btn" id="backupBtn">نسخة احتياطية JSON</button><button class="btn" id="templateBtn">قالب استيراد الموظفين</button><button class="btn danger" id="deleteDemoBtn">حذف الموظفين التجريبيين</button><button class="btn danger" id="deleteAllEmpBtn">حذف كل الموظفين</button>`:""}${canEdit(key)&&key!=="audit"&&key!=="users"?`<button class="btn" id="importBtn">${key==="employees"?"استيراد CSV/Excel":"استيراد CSV/JSON"}</button><button class="btn primary" id="addBtn">＋ إضافة</button>`:""}</div>`;
+ ${canEdit(key)?`<button class="btn" id="exportBtn">تصدير CSV</button>`:""}${key==="employees"&&state.user?.role==="admin"?`<button class="btn" id="backupBtn">نسخة احتياطية JSON</button><button class="btn" id="templateBtn">قالب استيراد الموظفين</button><button class="btn danger" id="deleteDemoBtn">حذف الموظفين التجريبيين</button><button class="btn danger" id="deleteAllEmpBtn">حذف كل الموظفين</button>`:""}${canEdit(key)&&key!=="audit"&&key!=="users"?`<button class="btn" id="importBtn">${key==="employees"?"استيراد CSV/Excel":"استيراد CSV/JSON"}</button><button class="btn primary" id="addBtn">＋ إضافة</button>`:""}</div>`;
 }
 function renderList(key){
  const m=MODULES[key],rows=filteredRows(key),cols=key==="employees"?m.fields.filter(f=>["employee_no","name_ar","department","job","branch","employment_status","mobile"].includes(f.key)):(m.fields||[]).slice(0,7);
  $("#content").innerHTML=toolbar(key)+`<div class="card"><div class="toolbar"><b>${rows.length} سجل</b><span class="muted">${key==="alerts"?"تشمل تنبيهات محسوبة تلقائيًا من تواريخ الانتهاء":""}</span></div>
  ${rows.length?`<div class="table-wrap"><table><thead><tr>${cols.map(f=>`<th>${esc(f.label)}</th>`).join("")}<th>إجراءات</th></tr></thead><tbody>
  ${rows.map(r=>`<tr>${cols.map(f=>`<td>${valueHtml(key,f,r)}</td>`).join("")}<td><div class="actions">
- ${key==="employees"?`<button class="btn small gold" data-profile="${r.id}">الملف الكامل</button>`:""}
- ${canEdit(key)&&!String(r.id).startsWith("calc_")?`<button class="btn small" data-edit="${r.id}">تعديل</button><button class="btn small danger" data-delete="${r.id}">حذف</button>`:""}
+ ${key==="employees"?`<button class="btn small gold" data-profile="${esc(r.id)}">الملف الكامل</button>`:""}
+ ${canEdit(key)&&!String(r.id).startsWith("calc_")?`<button class="btn small" data-edit="${esc(r.id)}">تعديل</button><button class="btn small danger" data-delete="${esc(r.id)}">حذف</button>`:""}
  </div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا توجد سجلات مطابقة.</div>`}</div>`;
  bindToolbar(key);
  $$("[data-edit]").forEach(b=>b.onclick=()=>openForm(key,(state.data[key]||[]).find(r=>r.id===b.dataset.edit)));
@@ -170,7 +170,7 @@ function bindToolbar(key){
 
 function renderDashboard(){
  const emps=state.data.employees||[],active=emps.filter(e=>e.employment_status==="نشط"),saudi=active.filter(e=>e.is_saudi==="نعم").length,alerts=allAlerts(),payroll=state.data.payroll||[];
- const payrollNet=payroll.reduce((s,r)=>s+Number(r.net||0),0);
+ const lastPeriod=payroll.map(r=>r.period).filter(Boolean).sort().pop();const payrollNet=payroll.filter(r=>r.period===lastPeriod).reduce((s,r)=>s+Number(r.net||0),0);
  const depts={};active.forEach(e=>depts[e.department]=(depts[e.department]||0)+1);
  const maxDept=Math.max(1,...Object.values(depts));
  $("#content").innerHTML=`
@@ -193,10 +193,10 @@ function renderReports(){
  $("#content").innerHTML=`<div class="report-credit"><span>تصميم وبرمجة التقارير: <b>المهندسة فاتن السعيد البيلي</b></span><small dir="ltr">Eng. Faten Elsaid Elbeyaly</small></div><div class="grid two">
  <div class="card"><h3>تقارير جاهزة</h3><div class="report-list">
  ${[["employees","كشف العاملين"],["contracts","العقود وحالة قوى"],["iqamas","الإقامات القريبة من الانتهاء"],["work_permits","رخص العمل والمقابل المالي"],["gosi","التأمينات الاجتماعية"],["medical","التأمين الطبي والمعالون"],["attendance","الحضور والغياب"],["leaves","الإجازات"],["payroll","مسير الرواتب وحماية الأجور"],["alerts","كل التنبيهات"],["audit","سجل التدقيق"]].filter(x=>canModule(x[0])||x[0]==="audit"&&state.user.role==="admin").map(x=>`<button class="btn report-btn" data-report="${x[0]}"><span>${x[1]}</span><span>CSV / طباعة ←</span></button>`).join("")}
- </div><p class="muted">التصدير يحترم صلاحيات المستخدم، ويُسجل في التدقيق.</p></div>
+ </div><p class="muted">التصدير متاح لمن له صلاحية تعديل القسم فقط، وراجع البيانات الحساسة قبل مشاركتها.</p></div>
  <div class="grid">
   <div class="card"><h3>حاسبة التأمينات GOSI</h3><div class="form-grid"><label>أجر الاشتراك<input id="gosiWage" type="number" value="10000"></label><label>الجنسية<select id="gosiType"><option value="saudi">سعودي</option><option value="non">غير سعودي</option></select></label></div><div id="gosiResult" class="calc-result"></div><p class="muted">النسب من الإعدادات وبتاريخ سريان، وراجع GOSI قبل الاعتماد النهائي.</p></div>
-  <div class="card"><h3>حاسبة مكافأة نهاية الخدمة</h3><div class="form-grid"><label>العامل<select id="eosbEmp">${emps.map(e=>`<option value="${e.id}">${esc(e.name_ar)}</option>`).join("")}</select></label><label>سبب الانتهاء<select id="eosbReason"><option value="termination">انتهاء/فسخ من المنشأة</option><option value="resignation">استقالة</option></select></label><label>آخر يوم عمل<input id="eosbDate" type="date" value="${today()}"></label></div><button class="btn primary" id="eosbCalc" style="margin-top:1rem">احسب واحفظ مسودة</button><div id="eosbResult" class="calc-result">اختر العامل ثم احسب.</div></div>
+  <div class="card"><h3>حاسبة مكافأة نهاية الخدمة</h3><div class="form-grid"><label>العامل<select id="eosbEmp">${emps.map(e=>`<option value="${esc(e.id)}">${esc(e.name_ar)}</option>`).join("")}</select></label><label>سبب الانتهاء<select id="eosbReason"><option value="termination">انتهاء/فسخ من المنشأة</option><option value="resignation">استقالة</option></select></label><label>آخر يوم عمل<input id="eosbDate" type="date" value="${today()}"></label></div><button class="btn primary" id="eosbCalc" style="margin-top:1rem">احسب واحفظ مسودة</button><div id="eosbResult" class="calc-result">اختر العامل ثم احسب.</div></div>
   <div class="card"><h3>حاسبة الإضافي</h3><div class="form-grid"><label>الراتب الشهري<input id="otSalary" type="number" value="8000"></label><label>ساعات الإضافي<input id="otHours" type="number" value="10"></label><label>المعامل<input id="otMult" type="number" step="0.1" value="${setting("overtime_multiplier",1.5)}"></label></div><div id="otResult" class="calc-result"></div></div>
  </div></div>`;
  $$("[data-report]").forEach(b=>b.onclick=()=>{state.module=b.dataset.report;render();setTimeout(()=>toast("استخدم تصدير CSV أو زر الطباعة أعلى الصفحة"),100)});
@@ -209,7 +209,7 @@ function renderReports(){
 
 function fieldInput(f,row){
  const v=row?.[f.key]??(f.key==="status"?"نشط":f.type==="date"?today():"");
- if(f.type==="employee")return `<select name="${f.key}"><option value="">اختر العامل</option>${(state.data.employees||[]).map(e=>`<option value="${e.id}" ${v===e.id?"selected":""}>${esc(e.name_ar)} - ${esc(e.employee_no)}</option>`).join("")}</select>`;
+ if(f.type==="employee")return `<select name="${f.key}"><option value="">اختر العامل</option>${(state.data.employees||[]).map(e=>`<option value="${esc(e.id)}" ${v===e.id?"selected":""}>${esc(e.name_ar)} - ${esc(e.employee_no)}</option>`).join("")}</select>`;
  if(f.type==="select")return `<select name="${f.key}">${(f.options||[]).map(o=>`<option ${String(v)===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
  if(f.type==="textarea")return `<textarea name="${f.key}">${esc(v)}</textarea>`;
  const type=f.type==="money"?"number":f.type;
@@ -251,7 +251,7 @@ function openProfile(id){
  const show=k=>{$$("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===k));const rows=(state.data[k]||[]).filter(r=>r.employee_id===id),cols=MODULES[k].fields.filter(f=>f.type!=="employee").slice(0,6);$("#profileTab").innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr>${cols.map(f=>`<th>${esc(f.label)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(f=>`<td>${valueHtml(k,f,r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا سجلات في ${MODULES[k].title}.</div>`};
  $$("[data-tab]").forEach(b=>b.onclick=()=>show(b.dataset.tab));if(related[0])show(related[0]);
 }
-function csvEscape(v){v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function csvEscape(v){v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function exportCSV(key,rows){
  const fields=MODULES[key]?.fields||Object.keys(rows[0]||{}).map(k=>F(k,k));
  const head=fields.map(f=>f.key),labels=fields.map(f=>f.label);
@@ -351,14 +351,15 @@ async function importFile(file){
 }
 async function generatePayroll(){
  const period=prompt("شهر المسير بصيغة YYYY-MM",today().slice(0,7));if(!period)return;
- if((state.data.payroll||[]).some(r=>r.period===period)&&!confirm("يوجد مسير لهذا الشهر. إعادة توليده ستضيف سجلات جديدة، متابعة؟"))return;
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)){toast("صيغة الشهر غير صحيحة، استخدم YYYY-MM");return}
+ if((state.data.payroll||[]).some(r=>r.period===period)){toast("يوجد مسير لهذا الشهر، لن تتم إعادة توليده حتى لا تتكرر السجلات");return}
  for(const e of (state.data.employees||[]).filter(x=>x.employment_status==="نشط")){
-  const ot=(state.data.overtime||[]).filter(x=>x.employee_id===e.id&&String(x.date).startsWith(period)).reduce((s,x)=>s+Number(x.amount||0),0);
-  const loan=(state.data.loans||[]).find(x=>x.employee_id===e.id&&x.status==="نشط");
+  const ot=(state.data.overtime||[]).filter(x=>x.employee_id===e.id&&String(x.date).startsWith(period)&&x.status==="معتمد").reduce((s,x)=>s+Number(x.amount||0),0);
+  const loan=(state.data.loans||[]).find(x=>x.employee_id===e.id&&x.status==="نشط"&&(!x.start_period||x.start_period<=period));const loanDeduction=loan?Math.min(Number(loan.installment||0),Math.max(Number(loan.balance||0),0)):0;
   const wage=Math.min(Number(e.basic_salary||0)+Number(e.housing||0),45000),gosi=e.is_saudi==="نعم"?Math.round(wage*setting("gosi_saudi_employee_rate",9.75)/100):0;
   const gross=Number(e.basic_salary||0)+Number(e.housing||0)+Number(e.transport||0)+Number(e.other_allowances||0)+ot;
-  const deductions=gosi+Number(loan?.installment||0);
-  await saveRow("payroll",{id:uid("pay"),period,employee_id:e.id,basic:e.basic_salary,housing:e.housing,transport:e.transport,other_allowances:e.other_allowances,overtime_amount:ot,bonus:0,absence_deduction:0,gosi_employee:gosi,loan_deduction:Number(loan?.installment||0),other_deductions:0,gross,net:gross-deductions,iban_last4:e.iban_last4,wps_status:"جاهز للرفع",status:"مسودة"},false);
+  const deductions=gosi+loanDeduction;
+  await saveRow("payroll",{id:uid("pay"),period,employee_id:e.id,basic:e.basic_salary,housing:e.housing,transport:e.transport,other_allowances:e.other_allowances,overtime_amount:ot,bonus:0,absence_deduction:0,gosi_employee:gosi,loan_deduction:loanDeduction,other_deductions:0,gross,net:gross-deductions,iban_last4:e.iban_last4,wps_status:"جاهز للرفع",status:"مسودة"},false);
  }
  toast("تم توليد مسير "+period);render();
 }
@@ -373,7 +374,7 @@ function renderUsers(){
  <div class="card" style="margin-top:1rem"><div class="toolbar"><b>${rows.length} مستخدم</b><span class="muted">الأدوار: مدير نظام، شؤون عاملين، رواتب، مدير قسم، مشاهد — والصلاحيات التفصيلية لكل قسم عرض/تعديل/منع، مع نطاق فرع وقسم.</span></div>
  ${rows.length?`<div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>الاسم</th><th>الدور</th><th>النطاق</th><th>الصلاحيات</th><th>آخر دخول</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
  ${rows.map(u=>`<tr><td><b dir="ltr">${esc(u.username)}</b>${u.id===state.user.id?' <span class="badge gold">أنت</span>':""}</td><td>${esc(u.display_name||"—")}</td><td><span class="badge ${u.role==="admin"?"gold":"blue"}">${esc(ROLE_LABELS[u.role]||u.role)}</span></td><td>${esc(u.branch_scope||"الكل")} / ${esc(u.department_scope||"الكل")}</td><td>${esc(permSummary(u))}</td><td>${esc(u.last_login_at||"لم يدخل بعد")}</td><td>${valueHtml("users",{key:"status"},u)}</td>
- <td><div class="actions"><button class="btn small" data-user-edit="${u.id}">تعديل والصلاحيات</button><button class="btn small" data-user-reset="${u.id}">إعادة كلمة المرور</button><button class="btn small" data-user-toggle="${u.id}">${u.status==="نشط"?"إيقاف":"تفعيل"}</button><button class="btn small danger" data-user-delete="${u.id}">حذف</button></div></td></tr>`).join("")}
+ <td><div class="actions"><button class="btn small" data-user-edit="${esc(u.id)}">تعديل والصلاحيات</button><button class="btn small" data-user-reset="${esc(u.id)}">إعادة كلمة المرور</button><button class="btn small" data-user-toggle="${esc(u.id)}">${u.status==="نشط"?"إيقاف":"تفعيل"}</button><button class="btn small danger" data-user-delete="${esc(u.id)}">حذف</button></div></td></tr>`).join("")}
  </tbody></table></div>`:`<div class="empty">لا يوجد مستخدمون مطابقون.</div>`}
  <p class="muted">كلمات المرور 6 حروف على الأقل وتُحفظ مجزأة في الخادم فقط. إيقاف أو حذف أو تغيير دور/صلاحيات أي مستخدم ينهي جلساته. لا يمكن إيقاف أو حذف نفسك أو آخر مدير نظام نشط.</p></div>
  <div class="card" style="margin-top:1rem"><h3>🧾 آخر نشاط في سجل التدقيق</h3>${audits.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>القسم</th><th>التفاصيل</th></tr></thead><tbody>${audits.map(a=>`<tr><td>${esc(a.created_at||"")}</td><td>${esc(a.username||"")}</td><td>${esc(a.action||"")}</td><td>${esc(a.entity||"")}</td><td>${esc(String(a.details||"").slice(0,140))}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا نشاط مسجل بعد.</div>`}</div>`;
@@ -486,7 +487,7 @@ function renderWhatsApp(){
  <p class="muted">الروابط تفتح واتساب بالرسالة جاهزة، والإرسال الفعلي يتم يدويًا من حساب واتساب. الإرسال التلقائي من رقم الشركة يحتاج تفعيل WhatsApp Business API واعتماد قوالب Meta، وهو غير مفعّل الآن.</p></div>
  <div class="actions"><button class="btn" id="waCopySelected">نسخ روابط المحدد</button><button class="btn gold" id="waSelectAll">تحديد الكل</button></div></div>
  <div class="grid two" style="margin-top:1rem">
-  <div class="card"><h3>📄 طلب مستند من عامل</h3><div class="form-grid"><label>العامل<select id="waDocEmp">${emps.map(e=>`<option value="${e.id}">${esc(e.name_ar)} - ${esc(e.employee_no||"")}</option>`).join("")}</select></label>
+  <div class="card"><h3>📄 طلب مستند من عامل</h3><div class="form-grid"><label>العامل<select id="waDocEmp">${emps.map(e=>`<option value="${esc(e.id)}">${esc(e.name_ar)} - ${esc(e.employee_no||"")}</option>`).join("")}</select></label>
   <label>المستند المطلوب<select id="waDocType"><option>صورة الهوية / الإقامة</option><option>صورة الجواز</option><option>العقد الموقع</option><option>شهادة أو مؤهل</option><option>تقرير طبي</option><option>مستند آخر</option></select></label></div>
   <textarea id="waDocMsg" rows="5" style="width:100%;margin-top:.7rem"></textarea><div class="actions" style="margin-top:.6rem"><a class="btn primary" id="waDocOpen" target="_blank" rel="noopener">فتح واتساب</a><button class="btn" id="waDocCopy">نسخ</button><button class="btn" id="waDocLog">تسجيل كمرسل يدويًا</button></div></div>
   <div class="card"><h3>🙋 طلب خدمة ذاتية من العامل</h3><p class="muted">يعبئ العامل الطلب فيتولد رابط واتساب إلى رقم الشركة <b dir="ltr">${esc(sender)}</b> لإرساله بنفسه.</p>
@@ -539,7 +540,7 @@ function renderAbout(){
 }
 function render(){
  if(!canModule(state.module))state.module="dashboard";
- renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;document.title=m.title+" | شؤون العاملين | مدارس أجيال الحديثة الأهلية";$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+ renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;document.title=m.title+" | شؤون العاملين | مدارس أجيال الحديثة الأهلية";$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
  $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":state.module==="about"?"فكرة وإشراف وتصميم وبرمجة النظام":state.module==="users"?"إضافة المستخدمين والأدوار والصلاحيات التفصيلية ونطاق الفرع والقسم":state.module==="whatsapp"?"قوالب جاهزة وروابط واتساب للعاملين مع سجل إرسال يدوي":"بحث وإضافة وتعديل وتصدير وطباعة";
  if(state.module==="dashboard")renderDashboard();else if(state.module==="reports")renderReports();else if(state.module==="about")renderAbout();else if(state.module==="users")renderUsers();else if(state.module==="whatsapp")renderWhatsApp();else renderList(state.module);
 }
@@ -553,15 +554,16 @@ $("#loginForm").onsubmit=async e=>{
  const username=$("#loginUser").value.trim(),password=$("#loginPass").value;
  try{
   if(apiMode()){const out=await api("login",{username,password});state.token=out.token;sessionStorage.setItem("hr_token",out.token);const boot=await api("bootstrap");await enterApp(out.user,boot.data)}
-  else{const data=loadDemo(),user=(data.users||[]).find(u=>u.username===username&&u.status==="نشط");if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
+  else if(demoMode()){const data=loadDemo(),user=(data.users||[]).find(u=>u.username===username&&u.status==="نشط");if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
+  else throw new Error("النظام غير مربوط بالخادم، راجع مدير النظام")
  }catch(err){$("#loginError").textContent=err.message}
 };
 $("#logoutBtn").onclick=async()=>{try{if(apiMode())await api("logout")}catch(e){}state.token="";sessionStorage.removeItem("hr_token");location.reload()};
-$("#menuBtn").onclick=()=>$("#sidebar").classList.toggle("open");
+$("#menuBtn").onclick=()=>{const open=$("#sidebar").classList.toggle("open");$("#menuBtn").setAttribute("aria-expanded",String(open))};document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("#drawer").classList.add("hidden");$("#sidebar").classList.remove("open");$("#menuBtn").setAttribute("aria-expanded","false")}});
 $("#modalClose").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
 $("#drawerClose").onclick=()=>$("#drawer").classList.add("hidden");$("#drawer").onclick=e=>{if(e.target.id==="drawer")$("#drawer").classList.add("hidden")};
-$("#printBtn").onclick=()=>{const m=MODULES[state.module];$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA",{weekday:"long",year:"numeric",month:"long",day:"numeric"});window.print()};
+$("#printBtn").onclick=()=>{const m=MODULES[state.module];$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});window.print()};
 $("#alertsBtn").onclick=()=>{state.module="alerts";render()};
 $("#importFile").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
-if(apiMode()){$("#demoBox").innerHTML="<b>مرحبًا بك</b><span>سجل الدخول بالمستخدم الذي أنشأه مدير النظام. الحد الأدنى لكلمة المرور 6 حروف.</span>";$("#loginPass").value=""}
+if(demoMode()){$("#demoBox").innerHTML="<b>وضع تجريبي ببيانات وهمية</b><span>admin / hr / payroll / manager / viewer — كلمة المرور: demo123</span>"}else if(!apiMode()){$("#demoBox").innerHTML="<b>النظام غير مربوط بالخادم</b><span>راجع مدير النظام قبل تسجيل الدخول.</span>"}
 })();
