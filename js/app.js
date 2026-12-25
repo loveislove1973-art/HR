@@ -32,6 +32,7 @@ const MODULES={
  nitaqat:{title:"نطاقات والسعودة",icon:"🇸🇦",group:"الامتثال",fields:[F("period","الفترة"),F("activity","النشاط"),F("total_employees","إجمالي العاملين","number"),F("saudi_employees","السعوديون","number"),F("saudization_rate","نسبة السعودة %","number"),F("band","النطاق","select",["بلاتيني","أخضر مرتفع","أخضر متوسط","أخضر منخفض","أصفر","أحمر"]),F("target_rate","المستهدف %","number"),F("notes","ملاحظات","textarea"),F("status","الحالة","select",statusOpts)]},
  documents:{title:"المستندات",icon:"📁",group:"الامتثال",fields:[F("employee_id","العامل","employee"),F("doc_type","النوع","select",["هوية","إقامة","جواز","عقد","شهادة","تأمين طبي","رخصة","أخرى"]),F("title","العنوان"),F("drive_url","رابط Drive الخاص"),F("issue_date","الإصدار","date"),F("expiry_date","الانتهاء","date"),F("visibility","الظهور","select",["شؤون العاملين","المدير","العامل","الكل"]),F("status","الحالة","select",statusOpts)]},
  alerts:{title:"التنبيهات",icon:"🔔",group:"الامتثال",fields:[F("employee_id","العامل","employee"),F("alert_type","النوع"),F("title","العنوان"),F("due_date","الاستحقاق","date"),F("severity","الأهمية","select",["حرج","عالي","متوسط","منخفض"]),F("assignee","المسؤول"),F("status","الحالة","select",["نشط","قيد الإجراء","مكتمل","موقوف"])]},
+ whatsapp:{title:"خدمات واتساب",icon:"💬",group:"الخدمات",fields:[F("employee_id","العامل","employee"),F("template","القالب"),F("recipient_name","المستلم"),F("mobile","رقم الجوال"),F("message","الرسالة","textarea"),F("status","الحالة","select",["أُرسل يدويًا","تم النسخ","مسودة"]),F("sent_by","بواسطة"),F("created_at","الوقت")]},
  reports:{title:"التقارير والحاسبات",icon:"📊",group:"الإدارة"},
  users:{title:"مديرو النظام والصلاحيات",icon:"🔐",group:"إدارة النظام",fields:[F("username","اسم المستخدم"),F("display_name","الاسم"),F("role","الدور","select",["admin","hr","payroll","manager","viewer"]),F("branch_scope","نطاق الفرع"),F("department_scope","نطاق القسم"),F("permissions","الصلاحيات التفصيلية"),F("last_login_at","آخر دخول"),F("status","الحالة","select",["نشط","موقوف"])]},
  audit:{title:"سجل التدقيق",icon:"🧾",group:"الإدارة",fields:[F("created_at","الوقت"),F("username","المستخدم"),F("action","الإجراء"),F("entity","القسم"),F("entity_id","المعرف"),F("details","التفاصيل","textarea")]},
@@ -40,9 +41,9 @@ const MODULES={
 };
 const ROLE_MODULES={
  admin:Object.keys(MODULES),
- hr:["dashboard","employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","reports","audit","about"],
- payroll:["dashboard","employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","reports","about"],
- manager:["dashboard","employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","reports","about"],
+ hr:["dashboard","employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","reports","audit","about"],
+ payroll:["dashboard","employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","whatsapp","reports","about"],
+ manager:["dashboard","employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","whatsapp","reports","about"],
  viewer:["dashboard","employees","alerts","reports","nitaqat","about"]
 };
 const READ_ONLY_ROLES=["viewer"];
@@ -182,7 +183,7 @@ function renderDashboard(){
  </div>
  ${state.user.role==="admin"?`<div class="grid three" style="margin-top:1rem"><button class="card report-btn" data-go="users"><span><b>🔐 مديرو النظام والصلاحيات</b><br><span class="muted">${(state.data.users||[]).length} مستخدم • ${(state.data.users||[]).filter(u=>u.role==="admin"&&u.status==="نشط").length} مدير نظام نشط • إضافة وتعديل وإيقاف وإعادة كلمة مرور</span></span><span>←</span></button><button class="card report-btn" data-go="audit"><span><b>🧾 سجل التدقيق</b><br><span class="muted">آخر الدخول والتعديلات والحذف وإعادة كلمات المرور</span></span><span>←</span></button><button class="card report-btn" data-go="settings"><span><b>⚙ الإعدادات والقواعد</b><br><span class="muted">نسب وقواعد النظام بتاريخ سريان</span></span><span>←</span></button></div>`:""}
  <div class="grid three" style="margin-top:1rem">
-  ${[["contracts","📝 العقود وقوى","متابعة التوثيق وانتهاء العقود"],["gosi","🛡 التأمينات","أجور الاشتراك وحصص العامل والمنشأة"],["payroll","💰 الرواتب ومدد","توليد المسير وتصدير حماية الأجور"],["nitaqat","🇸🇦 نطاقات","نسبة السعودة والمستهدف"],["reports","🧮 الحاسبات","GOSI ونهاية الخدمة والإضافي"],["documents","📁 المستندات","روابط Drive الخاصة وتواريخ الانتهاء"]].filter(x=>canModule(x[0])).map(x=>`<button class="card report-btn" data-go="${x[0]}"><span><b>${x[1]}</b><br><span class="muted">${x[2]}</span></span><span>←</span></button>`).join("")}
+  ${[["contracts","📝 العقود وقوى","متابعة التوثيق وانتهاء العقود"],["gosi","🛡 التأمينات","أجور الاشتراك وحصص العامل والمنشأة"],["payroll","💰 الرواتب ومدد","توليد المسير وتصدير حماية الأجور"],["nitaqat","🇸🇦 نطاقات","نسبة السعودة والمستهدف"],["reports","🧮 الحاسبات","GOSI ونهاية الخدمة والإضافي"],["documents","📁 المستندات","روابط Drive الخاصة وتواريخ الانتهاء"],["whatsapp","💬 خدمات واتساب","قوالب وروابط إرسال للعاملين وسجل يدوي"]].filter(x=>canModule(x[0])).map(x=>`<button class="card report-btn" data-go="${x[0]}"><span><b>${x[1]}</b><br><span class="muted">${x[2]}</span></span><span>←</span></button>`).join("")}
  </div>`;
  $$("[data-go]").forEach(b=>b.onclick=()=>{state.module=b.dataset.go;render()});
 }
@@ -453,6 +454,82 @@ async function deleteUser(u){
   state.data.users=(state.data.users||[]).filter(x=>x.id!==u.id);toast("تم حذف المستخدم");render();
  }catch(err){toast(err.message)}
 }
+
+function waSenderNumber(){return String((state.data.settings||[]).find(x=>x.key==="whatsapp_sender_number")?.value||"").trim()}
+function waDigits(v){const d=String(v||"").replace(/\D/g,"");if(/^9665\d{8}$/.test(d))return d;if(/^05\d{8}$/.test(d))return "966"+d.slice(1);if(/^5\d{8}$/.test(d))return "966"+d;return ""}
+function waLink(mobile,message){const d=waDigits(mobile);return d?"https://wa.me/"+d+"?text="+encodeURIComponent(message):""}
+let waItems=[];
+function waItem(template,emp,message){const e=typeof emp==="object"?emp:(state.data.employees||[]).find(x=>x.id===emp);return{template,employee_id:e?.id||"",recipient_name:e?.name_ar||"",mobile:e?.mobile||"",message}}
+function buildWaItems(){
+ const items=[],company=window.HR_CONFIG?.COMPANY_NAME||"مدارس أجيال الحديثة الأهلية في المدينة المنورة";
+ computedAlerts().slice(0,40).forEach(a=>{const e=(state.data.employees||[]).find(x=>x.id===a.employee_id);if(e)items.push(waItem("تنبيه انتهاء: "+a.alert_type,e,`السلام عليكم ${e.name_ar}،\nنود تذكيركم من ${company} بأن ${a.title} بتاريخ ${fmtDate(a.due_date)}.\nيرجى مراجعة شؤون العاملين لاستكمال التجديد أو المستندات المطلوبة.\nشكرًا لكم.`))});
+ (state.data.leaves||[]).filter(l=>l.status==="قيد الإجراء"||l.manager_status==="قيد الإجراء"||l.hr_status==="قيد الإجراء").slice(0,20).forEach(l=>{const e=(state.data.employees||[]).find(x=>x.id===l.employee_id);if(e)items.push(waItem("اعتماد إجازة",e,`السلام عليكم ${e.name_ar}،\nطلب إجازتكم (${l.leave_type}) من ${fmtDate(l.start_date)} إلى ${fmtDate(l.end_date)} ما زال قيد الاعتماد لدى المدير وشؤون العاملين في ${company}.\nسنعلمكم فور صدور القرار.`))});
+ const periods=[...new Set((state.data.payroll||[]).map(r=>r.period).filter(Boolean))].sort().reverse(),latest=periods[0];
+ if(latest)(state.data.payroll||[]).filter(r=>r.period===latest).slice(0,40).forEach(r=>{const e=(state.data.employees||[]).find(x=>x.id===r.employee_id);if(e)items.push(waItem("إشعار راتب",e,`السلام عليكم ${e.name_ar}،\nتم تجهيز مسير راتب شهر ${latest} في ${company} وحالته: ${r.wps_status||r.status||"جاهز"}.\nلأي استفسار يرجى مراجعة الرواتب. لا تشارك بياناتك البنكية عبر واتساب.`))});
+ (state.data.attendance||[]).filter(a=>a.absence_type&&a.absence_type!=="لا يوجد"||Number(a.late_minutes||0)>0).slice(0,20).forEach(a=>{const e=(state.data.employees||[]).find(x=>x.id===a.employee_id);if(e)items.push(waItem("طلب عذر حضور",e,`السلام عليكم ${e.name_ar}،\nسجل الحضور بتاريخ ${fmtDate(a.date)} يحتاج توضيحًا (${a.absence_type!=="لا يوجد"?a.absence_type:"تأخير "+a.late_minutes+" دقيقة"}).\nيرجى إرسال العذر أو المستند المؤيد لشؤون العاملين في ${company}.`))});
+ return items;
+}
+function renderWhatsApp(){
+ const sender=waSenderNumber(),senderDigits=waDigits(sender);
+ if(!senderDigits){
+  $("#content").innerHTML=`<div class="card wa-gate"><div class="wa-gate-icon">💬</div><h3>لا يوجد رقم واتساب إرسال للشركة</h3>
+  <p>خدمات واتساب متوقفة الآن، ولابد من إضافة رقم واتساب إرسال الشركة أولًا حتى يمكن تجهيز الرسائل وروابط الإرسال للعاملين.</p>
+  ${state.user.role==="admin"?`<button class="btn primary big" id="waGoSettings">إضافة رقم واتساب الإرسال من إعدادات الشركة</button>`:`<p class="muted">اطلب من مدير النظام إضافة الرقم من قسم «مديرو النظام والصلاحيات» ← إعدادات الشركة.</p>`}
+  <p class="muted">لن يتم إرسال أي رسالة قبل إضافة الرقم.</p></div>`;
+  const b=$("#waGoSettings");if(b)b.onclick=()=>{state.module="users";render();setTimeout(()=>$("#waSenderNumber")?.focus(),50)};
+  return;
+ }
+ waItems=buildWaItems();
+ const logs=[...(state.data.whatsapp||[])].slice(0,20),emps=state.data.employees||[];
+ $("#content").innerHTML=`
+ <div class="card wa-head"><div><h3>💬 خدمات واتساب</h3><p>رقم إرسال الشركة: <b dir="ltr">${esc(sender)}</b></p>
+ <p class="muted">الروابط تفتح واتساب بالرسالة جاهزة، والإرسال الفعلي يتم يدويًا من حساب واتساب. الإرسال التلقائي من رقم الشركة يحتاج تفعيل WhatsApp Business API واعتماد قوالب Meta، وهو غير مفعّل الآن.</p></div>
+ <div class="actions"><button class="btn" id="waCopySelected">نسخ روابط المحدد</button><button class="btn gold" id="waSelectAll">تحديد الكل</button></div></div>
+ <div class="grid two" style="margin-top:1rem">
+  <div class="card"><h3>📄 طلب مستند من عامل</h3><div class="form-grid"><label>العامل<select id="waDocEmp">${emps.map(e=>`<option value="${e.id}">${esc(e.name_ar)} - ${esc(e.employee_no||"")}</option>`).join("")}</select></label>
+  <label>المستند المطلوب<select id="waDocType"><option>صورة الهوية / الإقامة</option><option>صورة الجواز</option><option>العقد الموقع</option><option>شهادة أو مؤهل</option><option>تقرير طبي</option><option>مستند آخر</option></select></label></div>
+  <textarea id="waDocMsg" rows="5" style="width:100%;margin-top:.7rem"></textarea><div class="actions" style="margin-top:.6rem"><a class="btn primary" id="waDocOpen" target="_blank" rel="noopener">فتح واتساب</a><button class="btn" id="waDocCopy">نسخ</button><button class="btn" id="waDocLog">تسجيل كمرسل يدويًا</button></div></div>
+  <div class="card"><h3>🙋 طلب خدمة ذاتية من العامل</h3><p class="muted">يعبئ العامل الطلب فيتولد رابط واتساب إلى رقم الشركة <b dir="ltr">${esc(sender)}</b> لإرساله بنفسه.</p>
+  <div class="form-grid"><label>اسم العامل<input id="waSelfName"></label><label>الرقم الوظيفي<input id="waSelfNo"></label>
+  <label>نوع الطلب<select id="waSelfType"><option>طلب إجازة</option><option>تعريف راتب</option><option>تحديث بيانات</option><option>استفسار عن إقامة أو عقد</option><option>طلب مستند</option><option>أخرى</option></select></label>
+  <label>التفاصيل<input id="waSelfDetails"></label></div>
+  <textarea id="waSelfMsg" rows="5" style="width:100%;margin-top:.7rem"></textarea><div class="actions" style="margin-top:.6rem"><a class="btn primary" id="waSelfOpen" target="_blank" rel="noopener">فتح واتساب إلى الشركة</a><button class="btn" id="waSelfCopy">نسخ الطلب</button></div></div>
+ </div>
+ <div class="card" style="margin-top:1rem"><div class="toolbar"><b>${waItems.length} رسالة جاهزة</b><span class="muted">انتهاء إقامة/عقد/مستند، اعتماد إجازة، إشعار راتب، عذر حضور. عدّل نص أي رسالة قبل فتح واتساب، وحدد عدة رسائل لنسخ روابطها الفردية.</span></div>
+ ${waItems.length?waItems.map((it,i)=>{const link=waLink(it.mobile,it.message);return `<div class="wa-item"><label class="wa-check"><input type="checkbox" data-wa-select="${i}"> تحديد</label>
+ <div class="wa-main"><b>${esc(it.template)}</b> <span class="muted">${esc(it.recipient_name)} • ${esc(it.mobile||"لا يوجد جوال")}</span>
+ <textarea rows="4" data-wa-msg="${i}">${esc(it.message)}</textarea>
+ <div class="actions">${link?`<a class="btn small primary" data-wa-open="${i}" href="${link}" target="_blank" rel="noopener">فتح واتساب</a>`:`<span class="badge red">رقم جوال غير صالح أو مفقود</span>`}
+ <button class="btn small" data-wa-copy="${i}">نسخ الرسالة</button><button class="btn small" data-wa-log="${i}">تسجيل كمرسل يدويًا</button></div></div></div>`}).join(""):`<div class="empty">لا رسائل جاهزة الآن. ستظهر هنا تنبيهات الانتهاء والإجازات المعلقة وإشعارات الراتب وأعذار الحضور.</div>`}
+ <div id="waBulkOut"></div></div>
+ <div class="card" style="margin-top:1rem"><h3>🧾 سجل إرسال واتساب اليدوي</h3>${logs.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>القالب</th><th>المستلم</th><th>الجوال</th><th>الحالة</th><th>بواسطة</th></tr></thead><tbody>${logs.map(l=>`<tr><td>${esc(l.created_at||"")}</td><td>${esc(l.template||"")}</td><td>${esc(l.recipient_name||empName(l.employee_id))}</td><td dir="ltr">${esc(l.mobile||"")}</td><td>${esc(l.status||"")}</td><td>${esc(l.sent_by||"")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا إرسال مسجل بعد.</div>`}</div>`;
+ const msgOf=i=>document.querySelector(`[data-wa-msg="${i}"]`).value;
+ $$("[data-wa-msg]").forEach(t=>t.oninput=()=>{const i=t.dataset.waMsg,a=document.querySelector(`[data-wa-open="${i}"]`);if(a)a.href=waLink(waItems[i].mobile,t.value)});
+ $$("[data-wa-copy]").forEach(b=>b.onclick=async()=>{await navigator.clipboard.writeText(msgOf(b.dataset.waCopy));toast("تم نسخ الرسالة")});
+ $$("[data-wa-log]").forEach(b=>b.onclick=async()=>{const i=b.dataset.waLog,it=waItems[i];await logWhatsApp({...it,message:msgOf(i)});toast("تم تسجيل الإرسال اليدوي");render()});
+ $("#waSelectAll").onclick=()=>$$("[data-wa-select]").forEach(c=>c.checked=true);
+ $("#waCopySelected").onclick=async()=>{const sel=$$("[data-wa-select]").filter(c=>c.checked).map(c=>Number(c.dataset.waSelect));
+  if(!sel.length){toast("حدد رسالة واحدة على الأقل");return}
+  const lines=sel.map(i=>{const it=waItems[i],link=waLink(it.mobile,msgOf(i));return `${it.recipient_name} (${it.template}): ${link||"لا يوجد رقم صالح"}`});
+  await navigator.clipboard.writeText(lines.join("\n"));
+  $("#waBulkOut").innerHTML=`<div class="wa-bulk"><b>روابط فردية للمحدد (${sel.length}) — افتح كل رابط على حدة:</b>${sel.map(i=>{const it=waItems[i],link=waLink(it.mobile,msgOf(i));return link?`<a class="btn small" href="${link}" target="_blank" rel="noopener">واتساب ${esc(it.recipient_name)}</a>`:`<span class="badge red">${esc(it.recipient_name)}: لا رقم صالح</span>`}).join("")}</div>`;
+  toast("تم نسخ "+sel.length+" رابط فردي")};
+ const docRefresh=()=>{const e=emps.find(x=>x.id===$("#waDocEmp").value),doc=$("#waDocType").value;if(!e)return;
+  $("#waDocMsg").value=`السلام عليكم ${e.name_ar}،\nيرجى تزويد شؤون العاملين في ${window.HR_CONFIG?.COMPANY_NAME||"الشركة"} بـ: ${doc}.\nيمكنكم الرد على هذه الرسالة بالمستند، وسيُحفظ في ملفكم.\nشكرًا لكم.`;
+  const link=waLink(e.mobile,$("#waDocMsg").value),a=$("#waDocOpen");a.href=link||"#";a.classList.toggle("disabled",!link);a.textContent=link?"فتح واتساب":"لا يوجد جوال صالح للعامل"};
+ $("#waDocEmp").onchange=docRefresh;$("#waDocType").onchange=docRefresh;$("#waDocMsg").oninput=()=>{const e=emps.find(x=>x.id===$("#waDocEmp").value);$("#waDocOpen").href=waLink(e?.mobile,$("#waDocMsg").value)||"#"};docRefresh();
+ $("#waDocCopy").onclick=async()=>{await navigator.clipboard.writeText($("#waDocMsg").value);toast("تم نسخ طلب المستند")};
+ $("#waDocLog").onclick=async()=>{const e=emps.find(x=>x.id===$("#waDocEmp").value);await logWhatsApp(waItem("طلب مستند: "+$("#waDocType").value,e,$("#waDocMsg").value));toast("تم تسجيل الإرسال اليدوي");render()};
+ const selfRefresh=()=>{const name=$("#waSelfName").value.trim()||"—",no=$("#waSelfNo").value.trim()||"—",type=$("#waSelfType").value,det=$("#waSelfDetails").value.trim()||"—";
+  $("#waSelfMsg").value=`السلام عليكم شؤون العاملين،\nأنا ${name}، الرقم الوظيفي ${no}.\nأطلب: ${type}.\nالتفاصيل: ${det}\nشكرًا لكم.`;
+  $("#waSelfOpen").href=waLink(sender,$("#waSelfMsg").value)};
+ ["waSelfName","waSelfNo","waSelfType","waSelfDetails"].forEach(id=>$("#"+id).oninput=selfRefresh);selfRefresh();
+ $("#waSelfCopy").onclick=async()=>{await navigator.clipboard.writeText($("#waSelfMsg").value);toast("تم نسخ الطلب")};
+}
+async function logWhatsApp(it){
+ if(!waDigits(waSenderNumber()))throw new Error("لا يوجد رقم واتساب إرسال للشركة، أضفه أولًا من إعدادات الشركة");
+ await saveRow("whatsapp",{id:uid("wa"),employee_id:it.employee_id||"",template:it.template,recipient_name:it.recipient_name,mobile:it.mobile,message:it.message,status:"أُرسل يدويًا",sent_by:state.user.username,created_at:new Date().toLocaleString("ar-SA-u-nu-latn")},false);
+}
 function renderAbout(){
  $("#content").innerHTML=`<div class="grid two about-grid">
   <section class="card about-card"><div class="about-icon">💡</div><h3>فكرة وإشراف</h3><p class="about-name">السعيد محمد عبدالعزيز البيلي</p><p class="muted">مشرف القدرات والتحصيل الدراسي بمدارس أجيال الحديثة الأهلية في المدينة المنورة.</p></section>
@@ -463,8 +540,8 @@ function renderAbout(){
 function render(){
  if(!canModule(state.module))state.module="dashboard";
  renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;document.title=m.title+" | شؤون العاملين | مدارس أجيال الحديثة الأهلية";$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
- $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":state.module==="about"?"فكرة وإشراف وتصميم وبرمجة النظام":state.module==="users"?"إضافة المستخدمين والأدوار والصلاحيات التفصيلية ونطاق الفرع والقسم":"بحث وإضافة وتعديل وتصدير وطباعة";
- if(state.module==="dashboard")renderDashboard();else if(state.module==="reports")renderReports();else if(state.module==="about")renderAbout();else if(state.module==="users")renderUsers();else renderList(state.module);
+ $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":state.module==="about"?"فكرة وإشراف وتصميم وبرمجة النظام":state.module==="users"?"إضافة المستخدمين والأدوار والصلاحيات التفصيلية ونطاق الفرع والقسم":state.module==="whatsapp"?"قوالب جاهزة وروابط واتساب للعاملين مع سجل إرسال يدوي":"بحث وإضافة وتعديل وتصدير وطباعة";
+ if(state.module==="dashboard")renderDashboard();else if(state.module==="reports")renderReports();else if(state.module==="about")renderAbout();else if(state.module==="users")renderUsers();else if(state.module==="whatsapp")renderWhatsApp();else renderList(state.module);
 }
 async function enterApp(user,data){
  state.user=user;if(data)state.data=data;

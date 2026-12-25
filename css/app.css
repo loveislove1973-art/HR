@@ -112,3 +112,10 @@ tr:hover td{background:#fff8ef}
 .perm-item{display:flex;align-items:center;justify-content:space-between;gap:.6rem;background:#fff;border:1px solid #e7dcc8;border-radius:12px;padding:.55rem .7rem;font-weight:600}
 .perm-item select{width:auto;min-width:118px}
 @media(max-width:520px){.perm-grid{grid-template-columns:1fr}.perm-item select{min-width:104px}}
+
+/* خدمات واتساب */
+.wa-gate{text-align:center;padding:2.2rem 1.2rem}.wa-gate-icon{font-size:3rem}.wa-head{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.wa-item{display:flex;gap:.8rem;border-top:1px solid #eee0c8;padding:.8rem 0}.wa-check{white-space:nowrap;font-weight:700}.wa-main{flex:1}.wa-main textarea{width:100%;margin:.45rem 0}
+.wa-bulk{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:1rem;background:#fbf6ea;border:1px solid #e7dcc8;border-radius:12px;padding:.8rem}
+.btn.disabled{opacity:.45;pointer-events:none}
+@media(max-width:620px){.wa-item{flex-direction:column}}
