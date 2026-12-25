@@ -12,6 +12,10 @@ const F=(key,label,type="text",options)=>({key,label,type,options});
 const statusOpts=["نشط","قيد الإجراء","مكتمل","منتهي","موقوف","مرفوض","معتمد","مسودة"];
 const MODULES={
  dashboard:{title:"لوحة المعلومات",icon:"🏠",group:"الرئيسية"},
+ my_account:{title:"حسابي كموظف",icon:"🧑‍💼",group:"الخدمات الذاتية"},
+ mailbox:{title:"البريد الداخلي",icon:"✉️",group:"الخدمات الذاتية",fields:[F("sender_employee_id","المرسل (موظف)"),F("sender_name","اسم المرسل"),F("recipient_type","نوع المستلم","select",["employee","department","all","hr"]),F("employee_id","الموظف المستلم","employee"),F("department","القسم"),F("subject","الموضوع"),F("body","نص الرسالة","textarea"),F("attachment_name","اسم المرفق"),F("attachment_url","رابط المرفق"),F("parent_id","رد على"),F("read_by","قُرئ بواسطة"),F("status","الحالة","select",["جديدة","مقروءة","مؤرشفة"]),F("created_at","الوقت")]},
+ employee_requests:{title:"طلبات الموظفين",icon:"📨",group:"الخدمات الذاتية",fields:[F("employee_id","الموظف","employee"),F("request_type","نوع الطلب","select",["إجازة","مستند","تعديل بيانات","راتب","عهدة","حضور","أخرى"]),F("title","العنوان"),F("details","التفاصيل","textarea"),F("attachment_url","رابط مرفق"),F("response","رد الإدارة","textarea"),F("status","الحالة","select",["جديد","قيد الإجراء","معتمد","مرفوض","مكتمل"]),F("created_at","الوقت")]},
+ custody:{title:"العهد والأصول",icon:"🎒",group:"الخدمات الذاتية",fields:[F("employee_id","الموظف المستلم","employee"),F("asset_name","اسم العهدة"),F("category","الفئة","select",["لابتوب","جوال","سيارة","مفاتيح","بطاقة","زي","أدوات","أخرى"]),F("serial_no","الرقم التسلسلي"),F("value","القيمة","money"),F("condition","الحالة عند التسليم","select",["جديدة","جيدة","مستعملة","تحتاج صيانة","تالفة"]),F("issued_at","تاريخ التسليم","date"),F("return_due","موعد الإرجاع","date"),F("returned_at","تاريخ الإرجاع الفعلي","date"),F("photo_url","رابط الصورة"),F("acknowledgment","إقرار الاستلام","select",["بانتظار الإقرار","أقر بالاستلام","أقر بالإرجاع"]),F("acknowledged_at","وقت الإقرار"),F("notes","ملاحظات","textarea"),F("status","الحالة","select",["مع الموظف","تم إرجاعها","صيانة","مفقودة","تالفة"])]},
  employees:{title:"ملفات العاملين",icon:"👥",group:"العاملون",fields:[F("employee_no","الرقم الوظيفي"),F("name_ar","الاسم بالعربية"),F("name_en","الاسم بالإنجليزية"),F("nationality","الجنسية"),F("is_saudi","سعودي؟","select",["نعم","لا"]),F("gender","الجنس","select",["ذكر","أنثى"]),F("birth_date","تاريخ الميلاد","date"),F("national_id","الهوية / الإقامة"),F("passport_no","رقم الجواز"),F("mobile","الجوال"),F("email","البريد","email"),F("branch","الفرع"),F("department","الإدارة / القسم"),F("job","المسمى الوظيفي"),F("manager","المدير المباشر"),F("hire_date","تاريخ التعيين","date"),F("employment_status","حالة العمل","select",["نشط","إجازة","موقوف","منتهية خدمته"]),F("basic_salary","الراتب الأساسي","money"),F("housing","بدل السكن","money"),F("transport","بدل النقل","money"),F("other_allowances","بدلات أخرى","money"),F("iban_last4","آخر 4 من الآيبان"),F("notes","ملاحظات","textarea")]},
  dependents:{title:"المعالون",icon:"👨‍👩‍👧",group:"العاملون",fields:[F("employee_id","العامل","employee"),F("name","الاسم"),F("relation","صلة القرابة","select",["زوجة","زوج","ابن","ابنة","أب","أم","أخرى"]),F("birth_date","تاريخ الميلاد","date"),F("id_no","الهوية / الإقامة"),F("medical_eligible","مستحق طبيًا","select",["نعم","لا"]),F("status","الحالة","select",statusOpts)]},
  contracts:{title:"العقود وقوى",icon:"📝",group:"العاملون",fields:[F("employee_id","العامل","employee"),F("contract_type","نوع العقد","select",["محدد المدة","غير محدد المدة","دوام جزئي","موسمي","تدريب"]),F("start_date","بداية العقد","date"),F("end_date","نهاية العقد","date"),F("probation_days","أيام التجربة","number"),F("basic_salary","الأساسي","money"),F("housing","السكن","money"),F("transport","النقل","money"),F("work_hours","ساعات العمل"),F("qiwa_contract_no","رقم عقد قوى"),F("qiwa_status","حالة توثيق قوى","select",["موثق","بانتظار العامل","غير موثق","منتهي"]),F("status","الحالة","select",statusOpts)]},
@@ -34,20 +38,21 @@ const MODULES={
  alerts:{title:"التنبيهات",icon:"🔔",group:"الامتثال",fields:[F("employee_id","العامل","employee"),F("alert_type","النوع"),F("title","العنوان"),F("due_date","الاستحقاق","date"),F("severity","الأهمية","select",["حرج","عالي","متوسط","منخفض"]),F("assignee","المسؤول"),F("status","الحالة","select",["نشط","قيد الإجراء","مكتمل","موقوف"])]},
  whatsapp:{title:"خدمات واتساب",icon:"💬",group:"الخدمات",fields:[F("employee_id","العامل","employee"),F("template","القالب"),F("recipient_name","المستلم"),F("mobile","رقم الجوال"),F("message","الرسالة","textarea"),F("status","الحالة","select",["أُرسل يدويًا","تم النسخ","مسودة"]),F("sent_by","بواسطة"),F("created_at","الوقت")]},
  reports:{title:"التقارير والحاسبات",icon:"📊",group:"الإدارة"},
- users:{title:"مديرو النظام والصلاحيات",icon:"🔐",group:"إدارة النظام",fields:[F("username","اسم المستخدم"),F("display_name","الاسم"),F("role","الدور","select",["admin","hr","payroll","manager","viewer"]),F("branch_scope","نطاق الفرع"),F("department_scope","نطاق القسم"),F("permissions","الصلاحيات التفصيلية"),F("last_login_at","آخر دخول"),F("status","الحالة","select",["نشط","موقوف"])]},
+ users:{title:"مديرو النظام والصلاحيات",icon:"🔐",group:"إدارة النظام",fields:[F("username","اسم المستخدم"),F("display_name","الاسم"),F("role","الدور","select",["admin","hr","payroll","manager","viewer","employee"]),F("employee_id","الموظف المرتبط بالحساب","employee"),F("branch_scope","نطاق الفرع"),F("department_scope","نطاق القسم"),F("permissions","الصلاحيات التفصيلية"),F("last_login_at","آخر دخول"),F("status","الحالة","select",["نشط","موقوف"])]},
  audit:{title:"سجل التدقيق",icon:"🧾",group:"الإدارة",fields:[F("created_at","الوقت"),F("username","المستخدم"),F("action","الإجراء"),F("entity","القسم"),F("entity_id","المعرف"),F("details","التفاصيل","textarea")]},
  settings:{title:"الإعدادات والقواعد",icon:"⚙",group:"الإدارة",fields:[F("key","المفتاح"),F("value","القيمة"),F("effective_from","ساري من","date"),F("description","الوصف","textarea")]},
  about:{title:"عن النظام",icon:"ℹ️",group:"الإدارة"}
 };
 const ROLE_MODULES={
  admin:Object.keys(MODULES),
- hr:["dashboard","employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","reports","audit","about"],
- payroll:["dashboard","employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","whatsapp","reports","about"],
- manager:["dashboard","employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","whatsapp","reports","about"],
- viewer:["dashboard","employees","alerts","reports","nitaqat","about"]
+ hr:["dashboard","employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","reports","audit","about","my_account","mailbox","employee_requests","custody"],
+ payroll:["dashboard","employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","whatsapp","reports","about","my_account","mailbox","employee_requests","custody"],
+ manager:["dashboard","employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","whatsapp","reports","about","my_account","mailbox","employee_requests","custody"],
+ viewer:["dashboard","employees","alerts","reports","nitaqat","about"],
+ employee:["dashboard","my_account","mailbox","employee_requests","custody","contracts","iqamas","medical","attendance","leaves","payroll","documents","alerts","about"]
 };
 const READ_ONLY_ROLES=["viewer"];
-const ROLE_LABELS={admin:"مدير نظام",hr:"شؤون عاملين",payroll:"رواتب",manager:"مدير قسم",viewer:"مشاهد"};
+const ROLE_LABELS={admin:"مدير نظام",hr:"شؤون عاملين",payroll:"رواتب",manager:"مدير قسم",viewer:"مشاهد",employee:"موظف"};
 const PERM_MODULES=Object.keys(MODULES).filter(k=>!["dashboard","about"].includes(k));
 function parsePerms(v){if(!v)return null;if(typeof v==="object")return v;try{const o=JSON.parse(v);return o&&typeof o==="object"?o:null}catch(e){return null}}
 function defaultPerms(role){const o={};(ROLE_MODULES[role]||[]).forEach(m=>{if(m!=="dashboard"&&m!=="about")o[m]=(role==="viewer"||m==="audit")?"view":"edit"});return o}
@@ -56,7 +61,7 @@ let state={user:null,module:"dashboard",data:{},search:"",statusFilter:"",token:
 const apiMode=()=>Boolean(window.HR_CONFIG?.API_URL);const demoMode=()=>!apiMode()&&window.HR_CONFIG?.DEMO_MODE===true;
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),3600)}
 function empName(id){const e=(state.data.employees||[]).find(x=>x.id===id);return e?e.name_ar:"—"}
-function canEdit(m){if(!state.user)return false;if(state.user.role==="admin")return true;if(m==="users"||m==="audit"||m==="settings")return false;if(m)return userPerms()[m]==="edit";return Object.values(userPerms()).includes("edit")}
+function canEdit(m){if(!state.user)return false;if(state.user.role==="employee")return ["mailbox","employee_requests","leaves"].includes(m);if(state.user.role==="admin")return true;if(m==="users"||m==="audit"||m==="settings")return false;if(m)return userPerms()[m]==="edit";return Object.values(userPerms()).includes("edit")}
 function canModule(m){if(!state.user)return false;if(m==="dashboard"||m==="about")return true;if(m==="users")return state.user.role==="admin";if(state.user.role==="admin")return true;return Boolean(userPerms()[m])}
 
 function seedData(){
@@ -80,12 +85,15 @@ function seedData(){
  evaluations:rel("ev",(e,i)=>({period:"2026",evaluator:e.manager,score:72+(i%25),goals:"أهداف تجريبية محققة جزئيًا",course:"سلامة مهنية",certificate_expiry:addDays(today(),300),comments:"",status:"مكتمل"})),
  nitaqat:[{id:"nit1",period:today().slice(0,7),activity:"نشاط تجريبي",total_employees:employees.length,saudi_employees:employees.filter(e=>e.is_saudi==="نعم").length,saudization_rate:Math.round(employees.filter(e=>e.is_saudi==="نعم").length/employees.length*100),band:"أخضر متوسط",target_rate:60,notes:"حساب تجريبي؛ النطاق الفعلي حسب نشاط وحجم المنشأة في قوى",status:"نشط"}],
  documents:rel("doc",(e,i)=>({doc_type:["هوية","عقد","شهادة","تأمين طبي"][i%4],title:"مستند تجريبي "+(i+1),drive_url:"",issue_date:e.hire_date,expiry_date:addDays(today(),[50,200,700][i%3]),visibility:"شؤون العاملين",status:"نشط"})),
- alerts:[],users:[["admin","مدير النظام","admin"],["hr","شؤون العاملين","hr"],["payroll","الرواتب","payroll"],["manager","مدير قسم","manager"],["viewer","مشاهد","viewer"]].map((u,i)=>({id:"usr"+i,username:u[0],display_name:u[1],role:u[2],branch_scope:"الكل",department_scope:"الكل",permissions:JSON.stringify(defaultPerms(u[2])),last_login_at:"",status:"نشط"})),
+ custody:employees.flatMap((e,i)=>[{id:"cus"+(i*2+1),employee_id:e.id,asset_name:["لابتوب","جهاز لوحي","حاسوب"][i%3],category:"لابتوب",serial_no:"DEMO-"+(5000+i),value:3000,condition:"جيدة",issued_at:addDays(today(),-60),return_due:addDays(today(),[ -5,30,180][i%3]),returned_at:"",photo_url:"",acknowledgment:i%4?"أقر بالاستلام":"بانتظار الإقرار",acknowledged_at:"",notes:"تجريبي",status:"مع الموظف"},{id:"cus"+(i*2+2),employee_id:e.id,asset_name:"بطاقة دخول",category:"بطاقة",serial_no:"CARD-"+i,value:100,condition:"جيدة",issued_at:addDays(today(),-30),return_due:addDays(today(),365),returned_at:"",photo_url:"",acknowledgment:"أقر بالاستلام",acknowledged_at:"",notes:"تجريبي",status:"مع الموظف"}]),
+ mailbox:employees.flatMap((e,i)=>[{id:"mail"+(i*2+1),sender_employee_id:"",sender_name:"شؤون العاملين",recipient_type:"employee",employee_id:e.id,department:e.department,subject:"رسالة داخلية تجريبية",body:"يمكن للموظف قراءة الرسالة والرد من حسابه.",attachment_name:"",attachment_url:"",parent_id:"",read_by:"",status:"جديدة",created_at:today()},{id:"mail"+(i*2+2),sender_employee_id:e.id,sender_name:e.name_ar,recipient_type:"hr",employee_id:"",department:e.department,subject:"طلب من الموظف",body:"رسالة تجريبية إلى شؤون العاملين.",attachment_name:"",attachment_url:"",parent_id:"",read_by:"",status:"جديدة",created_at:today()}]),
+ employee_requests:employees.map((e,i)=>({id:"req"+(i+1),employee_id:e.id,request_type:["مستند","إجازة","عهدة","راتب"][i%4],title:"طلب تجريبي",details:"من حساب الموظف",attachment_url:"",response:"",status:["جديد","قيد الإجراء","معتمد","مكتمل"][i%4],created_at:today()})),
+ alerts:[],users:[["admin","مدير النظام","admin"],["hr","شؤون العاملين","hr"],["payroll","الرواتب","payroll"],["manager","مدير قسم","manager"],["viewer","مشاهد","viewer"],["employee","موظف تجريبي","employee"]].map((u,i)=>({id:"usr"+i,username:u[0],display_name:u[1],role:u[2],branch_scope:"الكل",department_scope:"الكل",employee_id:u[2]==="employee"?"emp1":"",permissions:JSON.stringify(defaultPerms(u[2])),last_login_at:"",status:"نشط"})),
  audit:[{id:"aud1",created_at:new Date().toLocaleString("ar-SA-u-nu-latn"),username:"system",action:"تهيئة",entity:"النظام",entity_id:"demo",details:"تم إنشاء بيانات تجريبية وهمية"}],
  settings:[["gosi_saudi_employee_rate","9.75",today(),"نسبة العامل السعودي الافتراضية - قابلة للتعديل بتاريخ سريان"],["gosi_saudi_employer_rate","11.75",today(),"نسبة المنشأة للسعودي الافتراضية"],["gosi_non_saudi_employer_rate","2",today(),"أخطار مهنية لغير السعودي"],["alert_days","90",today(),"بدء تنبيهات الانتهاء قبل هذا العدد"],["overtime_multiplier","1.5",today(),"معامل العمل الإضافي الافتراضي"]].map((s,i)=>({id:"set"+i,key:s[0],value:s[1],effective_from:s[2],description:s[3]}))};
  return data;
 }
-function loadDemo(){try{const raw=localStorage.getItem("saudi_hr_demo_v1");if(raw){const d=JSON.parse(raw);(d.employees||[]).forEach(e=>{if(/^emp\d+$/.test(e.id)||String(e.notes||"").includes("تجريبية"))e.is_demo="نعم"});return d}}catch(e){}const d=seedData();saveDemo(d);return d}
+function loadDemo(){try{const raw=localStorage.getItem("saudi_hr_demo_v1");if(raw){const d=JSON.parse(raw);if(!d.custody||!d.mailbox||!d.employee_requests){const fresh=seedData();d.custody=fresh.custody;d.mailbox=fresh.mailbox;d.employee_requests=fresh.employee_requests;saveDemo(d)}(d.employees||[]).forEach(e=>{if(/^emp\d+$/.test(e.id)||String(e.notes||"").includes("تجريبية"))e.is_demo="نعم"});return d}}catch(e){}const d=seedData();saveDemo(d);return d}
 function saveDemo(d=state.data){try{localStorage.setItem("saudi_hr_demo_v1",JSON.stringify(d))}catch(e){}}
 async function api(action,payload={}){
  if(!apiMode())throw new Error("demo");
@@ -103,6 +111,7 @@ function computedAlerts(){
  (state.data.medical||[]).forEach(x=>push(x.employee_id,"تأمين طبي","انتهاء تأمين "+empName(x.employee_id),x.end_date));
  (state.data.documents||[]).forEach(x=>push(x.employee_id,"مستند","انتهاء مستند "+empName(x.employee_id),x.expiry_date));
  (state.data.gov_tasks||[]).filter(x=>x.status!=="مكتمل").forEach(x=>push(x.employee_id,"مهمة حكومية",x.task_type+" - "+empName(x.employee_id),x.due_date));
+ (state.data.custody||[]).filter(x=>x.status==="مع الموظف").forEach(x=>push(x.employee_id,"عهدة","موعد إرجاع عهدة "+x.asset_name+" - "+empName(x.employee_id),x.return_due));
  return out.sort((a,b)=>a.days-b.days);
 }
 function allAlerts(){return [...(state.data.alerts||[]).filter(a=>a.status!=="مكتمل"),...computedAlerts()]}
@@ -124,7 +133,8 @@ function valueHtml(moduleKey,field,row){
  if(field.key==="drive_url"&&v){let u="";try{const parsed=new URL(v);if(parsed.protocol==="https:")u=parsed.href}catch(e){}return u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">فتح المستند</a>`:esc(v)}
  return esc(v??"—")||"—";
 }
-function filteredRows(key){
+function ownEmployeeId(){return state.user?.role==="employee"?state.user.employee_id:""}
+function filteredRows(key){const own=ownEmployeeId();if(own&&state.data[key]){const orig=state.data[key];/* filter below via rows override */}
  let rows=[...(state.data[key]||[])];
  if(key==="alerts")rows=allAlerts();
  const q=state.search.trim().toLowerCase();
@@ -242,7 +252,7 @@ async function deleteRow(key,id){
 }
 function openProfile(id){
  const e=(state.data.employees||[]).find(x=>x.id===id);if(!e)return;
- const related=["contracts","iqamas","work_permits","passports","gosi","medical","attendance","leaves","payroll","documents","evaluations","discipline"].filter(k=>canModule(k));
+ const related=["contracts","iqamas","work_permits","passports","gosi","medical","attendance","leaves","payroll","documents","evaluations","discipline","custody","employee_requests","mailbox"].filter(k=>canModule(k));
  $("#drawerTitle").textContent="ملف العامل";
  $("#drawerBody").innerHTML=`<div class="profile-head"><div class="avatar">${esc((e.name_ar||"ع").slice(0,1))}</div><div><h3 style="margin:0">${esc(e.name_ar)}</h3><span class="muted">${esc(e.job)} • ${esc(e.department)} • ${esc(e.employee_no)}</span><br><span class="badge">${esc(e.employment_status)}</span> <span class="badge gold">${esc(e.nationality)}</span></div></div>
  <div class="detail-grid" style="margin-top:1rem">${MODULES.employees.fields.map(f=>`<div class="detail"><span>${esc(f.label)}</span><b>${valueHtml("employees",f,e)}</b></div>`).join("")}</div>
@@ -395,6 +405,7 @@ function openUserForm(u){
  <label>اسم المستخدم<input name="username" dir="ltr" required value="${esc(u?.username||"")}" placeholder="مثال: hr.madinah"></label>
  <label>الاسم المعروض<input name="display_name" required value="${esc(u?.display_name||"")}"></label>
  <label>الدور<select name="role" id="userRole">${Object.entries(ROLE_LABELS).map(([k,v])=>`<option value="${k}" ${role===k?"selected":""}>${v}</option>`).join("")}</select></label>
+ <label>الموظف المرتبط (لحساب موظف)<select name="employee_id"><option value="">غير مرتبط</option>${(state.data.employees||[]).map(e=>`<option value="${esc(e.id)}" ${u?.employee_id===e.id?"selected":""}>${esc(e.name_ar)} - ${esc(e.employee_no)}</option>`).join("")}</select></label>
  <label>الحالة<select name="status"><option ${u?.status!=="موقوف"?"selected":""}>نشط</option><option ${u?.status==="موقوف"?"selected":""}>موقوف</option></select></label>
  <label>نطاق الفرع<select name="branch_scope">${scopeOptions("branch",u?.branch_scope)}</select></label>
  <label>نطاق القسم<select name="department_scope">${scopeOptions("department",u?.department_scope)}</select></label>
@@ -409,7 +420,7 @@ function openUserForm(u){
  $("#userForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);
   if(isNew&&fd.get("password")!==fd.get("password2")){toast("كلمتا المرور غير متطابقتين");return}
   const permissions={};PERM_MODULES.forEach(m=>{const v=m==="users"?"":fd.get("perm_"+m);if(v)permissions[m]=v});
-  const obj={id:u?.id||"",username:String(fd.get("username")).trim(),display_name:String(fd.get("display_name")).trim(),role:fd.get("role"),status:fd.get("status"),branch_scope:fd.get("branch_scope"),department_scope:fd.get("department_scope"),permissions:JSON.stringify(permissions)};
+  const obj={id:u?.id||"",username:String(fd.get("username")).trim(),display_name:String(fd.get("display_name")).trim(),role:fd.get("role"),employee_id:fd.get("employee_id")||"",status:fd.get("status"),branch_scope:fd.get("branch_scope"),department_scope:fd.get("department_scope"),permissions:JSON.stringify(permissions)};
   if(isNew)obj.password=fd.get("password");
   try{await saveUser(obj);closeModal();toast(isNew?"تم إنشاء المستخدم":"تم حفظ المستخدم والصلاحيات");render()}catch(err){toast(err.message)}};
 }
@@ -538,11 +549,37 @@ function renderAbout(){
  </div>
  <section class="card about-system"><h3>نظام شؤون العاملين</h3><p>نظام ويب لمدارس أجيال الحديثة الأهلية في المدينة المنورة — «صناعة التميز» — لإدارة ملفات العاملين والعقود والإقامات والتأمينات والحضور والإجازات والرواتب والتقارير بصلاحيات وسجل تدقيق.</p></section>`;
 }
+
+function myEmployee(){const own=state.user?.employee_id;return (state.data.employees||[]).find(e=>e.id===own)||(state.data.employees||[])[0]}
+function rowsForEmployee(key,id){return (state.data[key]||[]).filter(r=>r.employee_id===id||r.sender_employee_id===id)}
+function renderMyAccount(){
+ const e=myEmployee();if(!e){$("#content").innerHTML='<div class="empty">لا يوجد موظف مرتبط بهذا الحساب بعد. اطلب من مدير النظام ربط الحساب بملفك.</div>';return}
+ const rel=[["contracts","العقود"],["iqamas","الإقامة"],["medical","التأمين الطبي"],["attendance","الحضور"],["leaves","الإجازات"],["payroll","الرواتب"],["documents","المستندات"],["custody","العهد"],["employee_requests","طلباتي"],["mailbox","رسائلي"]];
+ $("#content").innerHTML=`<div class="card"><div class="profile-head"><div class="avatar">${esc((e.name_ar||"ع").slice(0,1))}</div><div><h3 style="margin:0">${esc(e.name_ar)}</h3><span class="muted">${esc(e.job)} • ${esc(e.department)} • ${esc(e.branch)} • ${esc(e.employee_no)}</span><br><span class="badge">${esc(e.employment_status)}</span> <span class="badge gold">${esc(e.email||"")}</span></div></div>
+ <div class="detail-grid" style="margin-top:1rem">${[["الجوال",e.mobile],["البريد",e.email],["تاريخ التعيين",fmtDate(e.hire_date)],["المدير المباشر",e.manager],["الراتب الأساسي",fmtMoney(e.basic_salary)],["بدل السكن",fmtMoney(e.housing)],["بدل النقل",fmtMoney(e.transport)]].map(x=>`<div class="detail"><span>${x[0]}</span><b>${esc(x[1]||"—")}</b></div>`).join("")}</div></div>
+ <div class="grid cards" style="margin-top:1rem">${rel.map(([k,t])=>`<button class="card report-btn" data-my="${k}"><span><b>${MODULES[k].icon} ${t}</b><br><span class="muted">${rowsForEmployee(k,e.id).length} سجل</span></span><span>←</span></button>`).join("")}</div>
+ <div class="card" style="margin-top:1rem"><h3>🎒 عهدي الحالية</h3>${rowsForEmployee("custody",e.id).filter(x=>x.status==="مع الموظف").map(x=>`<p><b>${esc(x.asset_name)}</b> • ${esc(x.serial_no)} • ${esc(x.condition)} • الإرجاع ${fmtDate(x.return_due)} • ${esc(x.acknowledgment)} ${state.user.role==="employee"&&x.acknowledgment!=="أقر بالاستلام"?`<button class="btn small primary" data-ack="${esc(x.id)}">أقر بالاستلام</button>`:""}</p>`).join("")||'<p class="muted">لا عهد حالية.</p>'}</div>`;
+ $$("[data-my]").forEach(b=>b.onclick=()=>{state.module=b.dataset.my;render()});
+ $$("[data-ack]").forEach(b=>b.onclick=async()=>{const x=(state.data.custody||[]).find(r=>r.id===b.dataset.ack);if(x){x.acknowledgment="أقر بالاستلام";x.acknowledged_at=new Date().toISOString();await saveRow("custody",x);render()}});
+}
+function mailboxVisible(m){const u=state.user,e=myEmployee();if(u.role!=="employee")return true;if(!e)return false;return m.sender_employee_id===e.id||m.employee_id===e.id||m.recipient_type==="all"||(m.recipient_type==="department"&&m.department===e.department)}
+function renderMailbox(){
+ const rows=(state.data.mailbox||[]).filter(mailboxVisible),e=myEmployee(),isEmp=state.user.role==="employee";
+ const inbox=rows.filter(m=>isEmp?m.sender_employee_id!==e?.id:m.recipient_type==="hr"),outbox=rows.filter(m=>isEmp?m.sender_employee_id===e?.id:m.recipient_type!=="hr");
+ const list=(arr,title)=>`<div class="card"><h3>${title} (${arr.length})</h3>${arr.map(m=>`<div class="detail" style="margin:.5rem 0"><span>${esc(m.created_at||"")} • من ${esc(m.sender_name||"الإدارة")} • ${esc(m.status||"")}</span><b>${esc(m.subject)}</b><p>${esc(m.body)}</p>${m.attachment_url?`<a href="${esc(m.attachment_url)}" target="_blank" rel="noopener">📎 ${esc(m.attachment_name||"المرفق")}</a>`:""} ${!state.demoBrowse?`<button class="btn small" data-read="${esc(m.id)}">تعليم كمقروءة</button> <button class="btn small gold" data-reply="${esc(m.id)}">رد</button>`:""}</div>`).join("")||'<p class="muted">لا رسائل.</p>'}</div>`;
+ $("#content").innerHTML=`${state.demoBrowse?'<div class="card"><b>معاينة تجريبية:</b> البريد الداخلي يفتح كاملًا بعد التفعيل، والبيانات المعروضة وهمية.</div>':`<div class="card"><h3>✉️ رسالة جديدة</h3><form id="mailForm"><div class="form-grid">
+ ${isEmp?'<input type="hidden" name="recipient_type" value="hr">':`<label>إلى<select name="recipient_type"><option value="employee">موظف محدد</option><option value="department">قسم كامل</option><option value="all">جميع الموظفين</option></select></label><label>الموظف<select name="employee_id"><option value="">اختر</option>${(state.data.employees||[]).map(x=>`<option value="${esc(x.id)}">${esc(x.name_ar)} - ${esc(x.department)}</option>`).join("")}</select></label><label>القسم<input name="department" placeholder="اسم القسم"></label>`}
+ <label>الموضوع<input name="subject" required></label><label>اسم المرفق<input name="attachment_name"></label><label>رابط المرفق<input name="attachment_url" placeholder="https://"></label><label style="grid-column:1/-1">الرسالة<textarea name="body" required rows="4"></textarea></label></div><div class="form-actions"><button class="btn primary">إرسال داخلي</button></div></form></div>`}
+ <div class="grid" style="margin-top:1rem">${list(inbox,"📥 الوارد")}${list(outbox,"📤 الصادر")}</div>`;
+ const f=$("#mailForm");if(f)f.onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(f),obj={id:uid("mail"),sender_employee_id:isEmp?e.id:"",sender_name:isEmp?e.name_ar:(state.user.display_name||"الإدارة"),recipient_type:fd.get("recipient_type"),employee_id:fd.get("employee_id")||"",department:fd.get("department")||e?.department||"",subject:fd.get("subject"),body:fd.get("body"),attachment_name:fd.get("attachment_name")||"",attachment_url:fd.get("attachment_url")||"",parent_id:"",read_by:"",status:"جديدة",created_at:new Date().toLocaleString("ar-SA-u-nu-latn")};await saveRow("mailbox",obj);render()};
+ $$("[data-read]").forEach(b=>b.onclick=async()=>{const m=rows.find(x=>x.id===b.dataset.read);if(m){m.status="مقروءة";m.read_by=[m.read_by,state.user.employee_id||state.user.username].filter(Boolean).join(",");await saveRow("mailbox",m);render()}});
+ $$("[data-reply]").forEach(b=>b.onclick=()=>{const m=rows.find(x=>x.id===b.dataset.reply);const subj=document.querySelector('[name="subject"]');if(subj){subj.value="رد: "+(m?.subject||"");subj.focus();window.scrollTo({top:0,behavior:"smooth"})}});
+}
 function render(){
  if(!canModule(state.module))state.module="dashboard";
  renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;document.title=m.title+" | شؤون العاملين | مدارس أجيال الحديثة الأهلية";$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
- $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":state.module==="about"?"فاتن للحلول البرمجية · إدارة وتصميم وبرمجة: المهندسة فاتن السعيد البيلي":state.module==="users"?"إضافة المستخدمين والأدوار والصلاحيات التفصيلية ونطاق الفرع والقسم":state.module==="whatsapp"?"قوالب جاهزة وروابط واتساب للعاملين مع سجل إرسال يدوي":"بحث وإضافة وتعديل وتصدير وطباعة";
- if(state.module==="dashboard")renderDashboard();else if(state.module==="reports")renderReports();else if(state.module==="about")renderAbout();else if(state.module==="users")renderUsers();else if(state.module==="whatsapp")renderWhatsApp();else renderList(state.module);
+ $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":state.module==="about"?"فاتن للحلول البرمجية · إدارة وتصميم وبرمجة: المهندسة فاتن السعيد البيلي":state.module==="users"?"إضافة المستخدمين والأدوار والصلاحيات التفصيلية ونطاق الفرع والقسم":state.module==="whatsapp"?"قوالب جاهزة وروابط واتساب للعاملين مع سجل إرسال يدوي":state.module==="my_account"?"كل بياناتك وعقودك ورواتبك وعهدك وطلباتك في مكان واحد":state.module==="mailbox"?"بريد داخلي بين الإدارة والموظفين مع الرد وحالة القراءة":state.module==="custody"?"سجل العهد المسلمة لكل موظف والإقرار والإرجاع":"بحث وإضافة وتعديل وتصدير وطباعة";
+ if(state.module==="dashboard")renderDashboard();else if(state.module==="reports")renderReports();else if(state.module==="about")renderAbout();else if(state.module==="users")renderUsers();else if(state.module==="whatsapp")renderWhatsApp();else if(state.module==="my_account")renderMyAccount();else if(state.module==="mailbox")renderMailbox();else renderList(state.module);
 }
 async function enterApp(user,data){
  state.user=user;if(data)state.data=data;
