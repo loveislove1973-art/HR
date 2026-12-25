@@ -1,0 +1,383 @@
+(() => {
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=p=>p+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>new Date().toISOString().slice(0,10);
+const addDays=(d,n)=>{const x=new Date(d||today());x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const daysUntil=d=>d?Math.ceil((new Date(d)-new Date(today()))/86400000):9999;
+const fmtMoney=v=>Number(v||0).toLocaleString("ar-SA-u-nu-latn",{minimumFractionDigits:2,maximumFractionDigits:2})+" ر.س";
+const fmtDate=d=>d?new Date(d+"T00:00:00").toLocaleDateString("ar-SA",{year:"numeric",month:"short",day:"numeric"}):"—";
+const F=(key,label,type="text",options)=>({key,label,type,options});
+const statusOpts=["نشط","قيد الإجراء","مكتمل","منتهي","موقوف","مرفوض","معتمد","مسودة"];
+const MODULES={
+ dashboard:{title:"لوحة المعلومات",icon:"🏠",group:"الرئيسية"},
+ employees:{title:"ملفات العاملين",icon:"👥",group:"العاملون",fields:[F("employee_no","الرقم الوظيفي"),F("name_ar","الاسم بالعربية"),F("name_en","الاسم بالإنجليزية"),F("nationality","الجنسية"),F("is_saudi","سعودي؟","select",["نعم","لا"]),F("gender","الجنس","select",["ذكر","أنثى"]),F("birth_date","تاريخ الميلاد","date"),F("national_id","الهوية / الإقامة"),F("passport_no","رقم الجواز"),F("mobile","الجوال"),F("email","البريد","email"),F("branch","الفرع"),F("department","الإدارة / القسم"),F("job","المسمى الوظيفي"),F("manager","المدير المباشر"),F("hire_date","تاريخ التعيين","date"),F("employment_status","حالة العمل","select",["نشط","إجازة","موقوف","منتهية خدمته"]),F("basic_salary","الراتب الأساسي","money"),F("housing","بدل السكن","money"),F("transport","بدل النقل","money"),F("other_allowances","بدلات أخرى","money"),F("iban_last4","آخر 4 من الآيبان"),F("notes","ملاحظات","textarea")]},
+ dependents:{title:"المعالون",icon:"👨‍👩‍👧",group:"العاملون",fields:[F("employee_id","العامل","employee"),F("name","الاسم"),F("relation","صلة القرابة","select",["زوجة","زوج","ابن","ابنة","أب","أم","أخرى"]),F("birth_date","تاريخ الميلاد","date"),F("id_no","الهوية / الإقامة"),F("medical_eligible","مستحق طبيًا","select",["نعم","لا"]),F("status","الحالة","select",statusOpts)]},
+ contracts:{title:"العقود وقوى",icon:"📝",group:"العاملون",fields:[F("employee_id","العامل","employee"),F("contract_type","نوع العقد","select",["محدد المدة","غير محدد المدة","دوام جزئي","موسمي","تدريب"]),F("start_date","بداية العقد","date"),F("end_date","نهاية العقد","date"),F("probation_days","أيام التجربة","number"),F("basic_salary","الأساسي","money"),F("housing","السكن","money"),F("transport","النقل","money"),F("work_hours","ساعات العمل"),F("qiwa_contract_no","رقم عقد قوى"),F("qiwa_status","حالة توثيق قوى","select",["موثق","بانتظار العامل","غير موثق","منتهي"]),F("status","الحالة","select",statusOpts)]},
+ iqamas:{title:"الإقامات",icon:"🪪",group:"الوثائق الحكومية",fields:[F("employee_id","العامل","employee"),F("iqama_no","رقم الإقامة"),F("profession","المهنة"),F("issue_date","الإصدار","date"),F("expiry_date","الانتهاء","date"),F("sponsor","الكفيل / المنشأة"),F("status","الحالة","select",statusOpts)]},
+ work_permits:{title:"رخص العمل",icon:"🧾",group:"الوثائق الحكومية",fields:[F("employee_id","العامل","employee"),F("permit_no","رقم الرخصة"),F("issue_date","الإصدار","date"),F("expiry_date","الانتهاء","date"),F("fee","الرسوم","money"),F("financial_compensation","المقابل المالي","money"),F("exemption","الإعفاء / الملاحظة"),F("status","الحالة","select",statusOpts)]},
+ passports:{title:"الجوازات والتأشيرات",icon:"🛂",group:"الوثائق الحكومية",fields:[F("employee_id","العامل","employee"),F("passport_no","رقم الجواز"),F("country","الدولة"),F("issue_date","الإصدار","date"),F("expiry_date","الانتهاء","date"),F("visa_type","نوع التأشيرة"),F("visa_no","رقم التأشيرة"),F("exit_return_deadline","آخر موعد عودة","date"),F("status","الحالة","select",statusOpts)]},
+ gov_tasks:{title:"المهام الحكومية",icon:"🏛",group:"الوثائق الحكومية",fields:[F("employee_id","العامل","employee"),F("task_type","المهمة","select",["تجديد إقامة","إصدار إقامة","رخصة عمل","نقل كفالة","تغيير مهنة","خروج وعودة","خروج نهائي","توثيق عقد","أخرى"]),F("platform","المنصة","select",["قوى","مقيم","أبشر أعمال","التأمينات","مدد","أخرى"]),F("due_date","الاستحقاق","date"),F("assignee","المسؤول"),F("cost_estimate","التكلفة المتوقعة","money"),F("actual_cost","التكلفة الفعلية","money"),F("reference_no","رقم المرجع"),F("status","الحالة","select",statusOpts),F("notes","ملاحظات","textarea")]},
+ gosi:{title:"التأمينات الاجتماعية GOSI",icon:"🛡",group:"التأمينات",fields:[F("employee_id","العامل","employee"),F("gosi_no","رقم التأمينات"),F("registration_date","تاريخ التسجيل","date"),F("system_type","النظام","select",["سعودي - معاشات وساند","سعودي - نظام جديد","غير سعودي - أخطار مهنية"]),F("contribution_wage","أجر الاشتراك","money"),F("employee_share","حصة العامل","money"),F("employer_share","حصة المنشأة","money"),F("period","الفترة"),F("status","الحالة","select",statusOpts)]},
+ medical:{title:"التأمين الطبي",icon:"🏥",group:"التأمينات",fields:[F("employee_id","العامل","employee"),F("insurer","شركة التأمين"),F("policy_no","رقم الوثيقة"),F("class_name","الفئة"),F("network","الشبكة"),F("member_no","رقم العضو"),F("start_date","البداية","date"),F("end_date","النهاية","date"),F("premium","القسط","money"),F("dependents_count","عدد المعالين","number"),F("status","الحالة","select",statusOpts)]},
+ attendance:{title:"الحضور والانصراف",icon:"⏰",group:"الوقت والإجازات",fields:[F("employee_id","العامل","employee"),F("date","التاريخ","date"),F("check_in","الحضور","time"),F("check_out","الانصراف","time"),F("late_minutes","تأخير بالدقائق","number"),F("overtime_minutes","إضافي بالدقائق","number"),F("absence_type","الغياب","select",["لا يوجد","بعذر","بدون عذر","إجازة"]),F("source","المصدر","select",["بصمة","يدوي","جوال","استيراد"]),F("status","الحالة","select",statusOpts)]},
+ leaves:{title:"الإجازات",icon:"🌴",group:"الوقت والإجازات",fields:[F("employee_id","العامل","employee"),F("leave_type","النوع","select",["سنوية","مرضية","زواج","وفاة","أمومة","أبوة","حج","بدون أجر","أخرى"]),F("start_date","من","date"),F("end_date","إلى","date"),F("days","الأيام","number"),F("balance_before","الرصيد قبل","number"),F("paid_ratio","نسبة الأجر %","number"),F("manager_status","اعتماد المدير","select",["معتمد","قيد الإجراء","مرفوض"]),F("hr_status","اعتماد شؤون العاملين","select",["معتمد","قيد الإجراء","مرفوض"]),F("reason","السبب","textarea"),F("status","الحالة","select",statusOpts)]},
+ overtime:{title:"العمل الإضافي",icon:"➕",group:"الوقت والإجازات",fields:[F("employee_id","العامل","employee"),F("date","التاريخ","date"),F("hours","الساعات","number"),F("rate_multiplier","معامل الأجر","number"),F("amount","المبلغ","money"),F("approved_by","اعتمد بواسطة"),F("status","الحالة","select",statusOpts)]},
+ payroll:{title:"الرواتب وحماية الأجور",icon:"💰",group:"الرواتب",fields:[F("period","الشهر"),F("employee_id","العامل","employee"),F("basic","الأساسي","money"),F("housing","السكن","money"),F("transport","النقل","money"),F("other_allowances","بدلات","money"),F("overtime_amount","إضافي","money"),F("bonus","مكافأة","money"),F("absence_deduction","خصم غياب","money"),F("gosi_employee","تأمينات العامل","money"),F("loan_deduction","خصم سلفة","money"),F("other_deductions","خصومات أخرى","money"),F("gross","الإجمالي","money"),F("net","الصافي","money"),F("iban_last4","آخر 4 آيبان"),F("wps_status","حالة مدد/WPS","select",["مسودة","جاهز للرفع","تم الرفع","مطابق","يوجد ملاحظة"]),F("status","الحالة","select",statusOpts)]},
+ loans:{title:"السلف والقروض",icon:"💳",group:"الرواتب",fields:[F("employee_id","العامل","employee"),F("principal","المبلغ","money"),F("installment","القسط الشهري","money"),F("start_period","بداية الخصم"),F("balance","المتبقي","money"),F("approved_by","اعتمد بواسطة"),F("status","الحالة","select",statusOpts)]},
+ eosb:{title:"نهاية الخدمة",icon:"🧮",group:"الرواتب",fields:[F("employee_id","العامل","employee"),F("termination_type","سبب الانتهاء","select",["استقالة","انتهاء عقد","فسخ من المنشأة","تقاعد","وفاة","عجز","أخرى"]),F("last_working_day","آخر يوم عمل","date"),F("service_years","سنوات الخدمة","number"),F("last_wage","آخر أجر","money"),F("eosb_amount","مكافأة نهاية الخدمة","money"),F("leave_balance_amount","بدل إجازات","money"),F("other_dues","مستحقات أخرى","money"),F("deductions","خصومات","money"),F("net_amount","الصافي","money"),F("paid_at","تاريخ الصرف","date"),F("status","الحالة","select",statusOpts)]},
+ discipline:{title:"الانضباط والجزاءات",icon:"⚖",group:"الأداء",fields:[F("employee_id","العامل","employee"),F("violation_date","تاريخ المخالفة","date"),F("violation_type","المخالفة"),F("description","الوصف","textarea"),F("investigation","التحقيق","textarea"),F("employee_defense","دفاع العامل","textarea"),F("penalty","الجزاء","select",["تنبيه","إنذار كتابي","خصم","حرمان علاوة","إيقاف","فصل وفق النظام","لا جزاء"]),F("deduction_amount","مبلغ الخصم","money"),F("approved_by","اعتمد بواسطة"),F("status","الحالة","select",statusOpts)]},
+ evaluations:{title:"التقييم والتدريب",icon:"⭐",group:"الأداء",fields:[F("employee_id","العامل","employee"),F("period","الفترة"),F("evaluator","المقيّم"),F("score","الدرجة من 100","number"),F("goals","الأهداف والنتائج","textarea"),F("course","دورة تدريبية"),F("certificate_expiry","انتهاء الشهادة","date"),F("comments","ملاحظات","textarea"),F("status","الحالة","select",statusOpts)]},
+ nitaqat:{title:"نطاقات والسعودة",icon:"🇸🇦",group:"الامتثال",fields:[F("period","الفترة"),F("activity","النشاط"),F("total_employees","إجمالي العاملين","number"),F("saudi_employees","السعوديون","number"),F("saudization_rate","نسبة السعودة %","number"),F("band","النطاق","select",["بلاتيني","أخضر مرتفع","أخضر متوسط","أخضر منخفض","أصفر","أحمر"]),F("target_rate","المستهدف %","number"),F("notes","ملاحظات","textarea"),F("status","الحالة","select",statusOpts)]},
+ documents:{title:"المستندات",icon:"📁",group:"الامتثال",fields:[F("employee_id","العامل","employee"),F("doc_type","النوع","select",["هوية","إقامة","جواز","عقد","شهادة","تأمين طبي","رخصة","أخرى"]),F("title","العنوان"),F("drive_url","رابط Drive الخاص"),F("issue_date","الإصدار","date"),F("expiry_date","الانتهاء","date"),F("visibility","الظهور","select",["شؤون العاملين","المدير","العامل","الكل"]),F("status","الحالة","select",statusOpts)]},
+ alerts:{title:"التنبيهات",icon:"🔔",group:"الامتثال",fields:[F("employee_id","العامل","employee"),F("alert_type","النوع"),F("title","العنوان"),F("due_date","الاستحقاق","date"),F("severity","الأهمية","select",["حرج","عالي","متوسط","منخفض"]),F("assignee","المسؤول"),F("status","الحالة","select",["نشط","قيد الإجراء","مكتمل","موقوف"])]},
+ reports:{title:"التقارير والحاسبات",icon:"📊",group:"الإدارة"},
+ users:{title:"المستخدمون والصلاحيات",icon:"🔐",group:"الإدارة",fields:[F("username","اسم المستخدم"),F("display_name","الاسم"),F("role","الدور","select",["admin","hr","payroll","manager","viewer"]),F("branch_scope","نطاق الفرع"),F("department_scope","نطاق القسم"),F("status","الحالة","select",["نشط","موقوف"])]},
+ audit:{title:"سجل التدقيق",icon:"🧾",group:"الإدارة",fields:[F("created_at","الوقت"),F("username","المستخدم"),F("action","الإجراء"),F("entity","القسم"),F("entity_id","المعرف"),F("details","التفاصيل","textarea")]},
+ settings:{title:"الإعدادات والقواعد",icon:"⚙",group:"الإدارة",fields:[F("key","المفتاح"),F("value","القيمة"),F("effective_from","ساري من","date"),F("description","الوصف","textarea")]}
+};
+const ROLE_MODULES={
+ admin:Object.keys(MODULES),
+ hr:["dashboard","employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","reports","audit"],
+ payroll:["dashboard","employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","reports"],
+ manager:["dashboard","employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","reports"],
+ viewer:["dashboard","employees","alerts","reports","nitaqat"]
+};
+const READ_ONLY_ROLES=["viewer"];
+let state={user:null,module:"dashboard",data:{},search:"",statusFilter:"",token:sessionStorage.getItem("hr_token")||""};
+const apiMode=()=>Boolean(window.HR_CONFIG?.API_URL);
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),3600)}
+function empName(id){const e=(state.data.employees||[]).find(x=>x.id===id);return e?e.name_ar:"—"}
+function canEdit(){return state.user&&!READ_ONLY_ROLES.includes(state.user.role)}
+function canModule(m){return state.user&&(ROLE_MODULES[state.user.role]||[]).includes(m)}
+
+function seedData(){
+ const names=[["أحمد محمد الشمري","Ahmed Alshammari","سعودي","نعم","الإدارة","مدير شؤون عاملين",12000],["سارة خالد العتيبي","Sara Alotaibi","سعودية","نعم","المالية","محاسبة رواتب",9500],["محمد علي حسن","Mohamed Hassan","مصري","لا","التشغيل","مشرف تشغيل",7000],["راجيش كومار","Rajesh Kumar","هندي","لا","تقنية المعلومات","مهندس دعم",8500],["نورة عبدالله القحطاني","Noura Alqahtani","سعودية","نعم","الموارد البشرية","أخصائية موارد بشرية",9000],["عمر فاروق","Omar Farouk","أردني","لا","المبيعات","مندوب مبيعات",6500],["فاطمة الزهراء علي","Fatima Ali","سعودية","نعم","خدمة العملاء","ممثلة خدمة عملاء",6000],["جون سانتوس","John Santos","فلبيني","لا","الصيانة","فني صيانة",5200],["خالد سعيد الغامدي","Khaled Alghamdi","سعودي","نعم","التشغيل","مشرف وردية",8800],["ريم وليد الحربي","Reem Alharbi","سعودية","نعم","المالية","محاسبة",8200],["بلال أحمد خان","Bilal Khan","باكستاني","لا","المستودعات","أمين مستودع",4800],["هند سامي الدوسري","Hind Aldosari","سعودية","نعم","الموارد البشرية","منسقة تدريب",7600]];
+ const employees=names.map((n,i)=>({id:"emp"+(i+1),employee_no:"E"+String(1001+i),name_ar:n[0],name_en:n[1],nationality:n[2],is_saudi:n[3],gender:["سارة","نورة","فاطمة","ريم","هند"].some(x=>n[0].startsWith(x))?"أنثى":"ذكر",birth_date:"199"+(i%10)+"-0"+((i%9)+1)+"-15",national_id:n[3]==="نعم"?"10******"+(10+i):"24******"+(10+i),passport_no:"P******"+(20+i),mobile:"05********",email:"employee"+(i+1)+"@example.com",branch:"المدينة المنورة",department:n[4],job:n[5],manager:"أحمد محمد الشمري",hire_date:addDays(today(),-365*(2+(i%6))-i*17),employment_status:"نشط",basic_salary:n[6],housing:Math.round(n[6]*.25),transport:800,other_allowances:300,iban_last4:String(1000+i*37).slice(-4),notes:"بيانات تجريبية وهمية",is_demo:"نعم"}));
+ const rel=(arr,fn)=>employees.map((e,i)=>({id:arr+(i+1),employee_id:e.id,...fn(e,i)}));
+ const data={employees,
+ dependents:rel("dep",(e,i)=>({name:"معال تجريبي "+(i+1),relation:i%2?"ابن":"زوجة",birth_date:"2018-05-10",id_no:"******",medical_eligible:"نعم",status:"نشط"})),
+ contracts:rel("con",(e,i)=>({contract_type:i%3?"محدد المدة":"غير محدد المدة",start_date:e.hire_date,end_date:addDays(today(),[25,70,180,400][i%4]),probation_days:90,basic_salary:e.basic_salary,housing:e.housing,transport:e.transport,work_hours:"8 ساعات / 5 أيام",qiwa_contract_no:"QW-DEMO-"+(100+i),qiwa_status:i%5?"موثق":"بانتظار العامل",status:"نشط"})),
+ iqamas:employees.filter(e=>e.is_saudi==="لا").map((e,i)=>({id:"iq"+i,employee_id:e.id,iqama_no:e.national_id,profession:e.job,issue_date:addDays(today(),-300),expiry_date:addDays(today(),[12,45,95,220,340][i%5]),sponsor:"مدارس أجيال الحديثة الأهلية في المدينة المنورة",status:"نشط"})),
+ work_permits:employees.filter(e=>e.is_saudi==="لا").map((e,i)=>({id:"wp"+i,employee_id:e.id,permit_no:"WP-DEMO-"+i,issue_date:addDays(today(),-300),expiry_date:addDays(today(),[12,45,95,220,340][i%5]),fee:100,financial_compensation:9600,exemption:"",status:"نشط"})),
+ passports:rel("pp",(e,i)=>({passport_no:e.passport_no,country:e.nationality,issue_date:addDays(today(),-900),expiry_date:addDays(today(),[80,500,900][i%3]),visa_type:e.is_saudi==="لا"?"عمل":"",visa_no:"",exit_return_deadline:"",status:"نشط"})),
+ gov_tasks:rel("gov",(e,i)=>({task_type:e.is_saudi==="نعم"?["توثيق عقد","تأمين طبي","تحديث GOSI","توثيق عقد"][i%4]:["تجديد إقامة","رخصة عمل","تجديد إقامة","تأمين طبي"][i%4],platform:e.is_saudi==="نعم"?["قوى","التأمينات","التأمينات","قوى"][i%4]:["مقيم","قوى","مقيم","التأمينات"][i%4],due_date:addDays(today(),[5,18,40,75][i%4]),assignee:"سارة خالد العتيبي",cost_estimate:1000+i*100,actual_cost:"",reference_no:"REF-DEMO-"+i,status:i%3?"قيد الإجراء":"نشط",notes:""})),
+ gosi:rel("gosi",(e,i)=>{const wage=Math.min(e.basic_salary+e.housing,45000),saudi=e.is_saudi==="نعم";return{gosi_no:"GOSI-DEMO-"+i,registration_date:e.hire_date,system_type:saudi?"سعودي - معاشات وساند":"غير سعودي - أخطار مهنية",contribution_wage:wage,employee_share:saudi?Math.round(wage*.0975):0,employer_share:Math.round(wage*(saudi?.1175:.02)),period:today().slice(0,7),status:"نشط"}}),
+ medical:rel("med",(e,i)=>({insurer:"شركة تأمين تجريبية",policy_no:"POL-DEMO-2026",class_name:i%3?"B":"A",network:"شبكة واسعة",member_no:"MED-"+(5000+i),start_date:addDays(today(),-200),end_date:addDays(today(),[35,165,165][i%3]),premium:3200+i*100,dependents_count:i%3,start_date2:"",status:"نشط"})),
+ attendance:rel("att",(e,i)=>({date:today(),check_in:"08:0"+(i%6),check_out:"17:00",late_minutes:i%4===0?18:0,overtime_minutes:i%3===0?60:0,absence_type:i===7?"بعذر":"لا يوجد",source:"بصمة",status:"مكتمل"})),
+ leaves:rel("lv",(e,i)=>({leave_type:["سنوية","مرضية","سنوية","بدون أجر"][i%4],start_date:addDays(today(),i*3),end_date:addDays(today(),i*3+4),days:5,balance_before:21,paid_ratio:100,manager_status:i%2?"معتمد":"قيد الإجراء",hr_status:i%3?"معتمد":"قيد الإجراء",reason:"طلب تجريبي",status:i%2?"معتمد":"قيد الإجراء"})),
+ overtime:rel("ot",(e,i)=>({date:addDays(today(),-i),hours:2+(i%4),rate_multiplier:1.5,amount:Math.round(e.basic_salary/240*1.5*(2+i%4)),approved_by:"مدير القسم",status:"معتمد"})),
+ payroll:[],loans:rel("loan",(e,i)=>({principal:i%3?10000:0,installment:i%3?1000:0,start_period:today().slice(0,7),balance:i%3?6000:0,approved_by:"المالية",status:i%3?"نشط":"مكتمل"})),
+ eosb:[],discipline:[{id:"dis1",employee_id:"emp8",violation_date:addDays(today(),-20),violation_type:"تأخر متكرر",description:"حالة تجريبية",investigation:"تم سماع العامل",employee_defense:"ظرف مواصلات",penalty:"إنذار كتابي",deduction_amount:0,approved_by:"شؤون العاملين",status:"مكتمل"}],
+ evaluations:rel("ev",(e,i)=>({period:"2026",evaluator:e.manager,score:72+(i%25),goals:"أهداف تجريبية محققة جزئيًا",course:"سلامة مهنية",certificate_expiry:addDays(today(),300),comments:"",status:"مكتمل"})),
+ nitaqat:[{id:"nit1",period:today().slice(0,7),activity:"نشاط تجريبي",total_employees:employees.length,saudi_employees:employees.filter(e=>e.is_saudi==="نعم").length,saudization_rate:Math.round(employees.filter(e=>e.is_saudi==="نعم").length/employees.length*100),band:"أخضر متوسط",target_rate:60,notes:"حساب تجريبي؛ النطاق الفعلي حسب نشاط وحجم المنشأة في قوى",status:"نشط"}],
+ documents:rel("doc",(e,i)=>({doc_type:["هوية","عقد","شهادة","تأمين طبي"][i%4],title:"مستند تجريبي "+(i+1),drive_url:"",issue_date:e.hire_date,expiry_date:addDays(today(),[50,200,700][i%3]),visibility:"شؤون العاملين",status:"نشط"})),
+ alerts:[],users:[["admin","مدير النظام","admin"],["hr","شؤون العاملين","hr"],["payroll","الرواتب","payroll"],["manager","مدير قسم","manager"],["viewer","مشاهد","viewer"]].map((u,i)=>({id:"usr"+i,username:u[0],display_name:u[1],role:u[2],branch_scope:"الكل",department_scope:"الكل",status:"نشط"})),
+ audit:[{id:"aud1",created_at:new Date().toLocaleString("ar-SA-u-nu-latn"),username:"system",action:"تهيئة",entity:"النظام",entity_id:"demo",details:"تم إنشاء بيانات تجريبية وهمية"}],
+ settings:[["gosi_saudi_employee_rate","9.75",today(),"نسبة العامل السعودي الافتراضية - قابلة للتعديل بتاريخ سريان"],["gosi_saudi_employer_rate","11.75",today(),"نسبة المنشأة للسعودي الافتراضية"],["gosi_non_saudi_employer_rate","2",today(),"أخطار مهنية لغير السعودي"],["alert_days","90",today(),"بدء تنبيهات الانتهاء قبل هذا العدد"],["overtime_multiplier","1.5",today(),"معامل العمل الإضافي الافتراضي"]].map((s,i)=>({id:"set"+i,key:s[0],value:s[1],effective_from:s[2],description:s[3]}))};
+ return data;
+}
+function loadDemo(){try{const raw=localStorage.getItem("saudi_hr_demo_v1");if(raw){const d=JSON.parse(raw);(d.employees||[]).forEach(e=>{if(/^emp\d+$/.test(e.id)||String(e.notes||"").includes("تجريبية"))e.is_demo="نعم"});return d}}catch(e){}const d=seedData();saveDemo(d);return d}
+function saveDemo(d=state.data){try{localStorage.setItem("saudi_hr_demo_v1",JSON.stringify(d))}catch(e){}}
+async function api(action,payload={}){
+ if(!apiMode())throw new Error("demo");
+ const res=await fetch(window.HR_CONFIG.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,token:state.token,...payload})});
+ const out=await res.json();if(!out.ok)throw new Error(out.error||"تعذر الاتصال بالخادم");return out.data;
+}
+function audit(action,entity,id,details){if(apiMode())return;(state.data.audit=state.data.audit||[]).unshift({id:uid("aud"),created_at:new Date().toLocaleString("ar-SA-u-nu-latn"),username:state.user?.username||"",action,entity,entity_id:id,details});saveDemo()}
+
+function computedAlerts(){
+ const out=[];const push=(emp,type,title,due)=>{const d=daysUntil(due);if(d<=90)out.push({id:"calc_"+type+"_"+emp+"_"+due,employee_id:emp,alert_type:type,title,due_date:due,severity:d<0?"حرج":d<=30?"عالي":"متوسط",assignee:"شؤون العاملين",status:"نشط",days:d})};
+ (state.data.contracts||[]).forEach(x=>push(x.employee_id,"عقد","انتهاء عقد "+empName(x.employee_id),x.end_date));
+ (state.data.iqamas||[]).forEach(x=>push(x.employee_id,"إقامة","انتهاء إقامة "+empName(x.employee_id),x.expiry_date));
+ (state.data.work_permits||[]).forEach(x=>push(x.employee_id,"رخصة عمل","انتهاء رخصة عمل "+empName(x.employee_id),x.expiry_date));
+ (state.data.passports||[]).forEach(x=>push(x.employee_id,"جواز","انتهاء جواز "+empName(x.employee_id),x.expiry_date));
+ (state.data.medical||[]).forEach(x=>push(x.employee_id,"تأمين طبي","انتهاء تأمين "+empName(x.employee_id),x.end_date));
+ (state.data.documents||[]).forEach(x=>push(x.employee_id,"مستند","انتهاء مستند "+empName(x.employee_id),x.expiry_date));
+ (state.data.gov_tasks||[]).filter(x=>x.status!=="مكتمل").forEach(x=>push(x.employee_id,"مهمة حكومية",x.task_type+" - "+empName(x.employee_id),x.due_date));
+ return out.sort((a,b)=>a.days-b.days);
+}
+function allAlerts(){return [...(state.data.alerts||[]).filter(a=>a.status!=="مكتمل"),...computedAlerts()]}
+function renderNav(){
+ const groups={};Object.entries(MODULES).filter(([k])=>canModule(k)).forEach(([k,m])=>{(groups[m.group]=groups[m.group]||[]).push([k,m])});
+ $("#sideNav").innerHTML=Object.entries(groups).map(([g,items])=>`<div class="side-nav-group">${esc(g)}</div>`+items.map(([k,m])=>`<button class="nav-btn ${state.module===k?"active":""}" data-module="${k}"><span>${m.icon} ${esc(m.title)}</span>${k==="alerts"?`<small>${allAlerts().length}</small>`:state.data[k]?`<small>${state.data[k].length}</small>`:""}</button>`).join("")).join("");
+ $$("#sideNav [data-module]").forEach(b=>b.onclick=()=>{state.module=b.dataset.module;state.search="";state.statusFilter="";$("#sidebar").classList.remove("open");render()});
+ $("#userChip").innerHTML=`<b>${esc(state.user.display_name||state.user.username)}</b><br><span>${esc(state.user.username)} • ${esc(state.user.role)}</span>`;
+ $("#alertCount").textContent=allAlerts().length;
+ $("#modeBadge").textContent=apiMode()?"متصل بـ Google Sheet":"وضع تجريبي";
+ $("#companyName").textContent=window.HR_CONFIG?.COMPANY_NAME||"مدارس أجيال الحديثة الأهلية في المدينة المنورة";
+}
+function valueHtml(moduleKey,field,row){
+ let v=row[field.key];if(field.type==="employee")v=empName(v);
+ if(field.type==="money")return esc(fmtMoney(v));
+ if(field.type==="date")return esc(fmtDate(v));
+ if(field.key==="status"||field.key.endsWith("_status")){const cls=v==="نشط"||v==="معتمد"||v==="مكتمل"?"":v==="موقوف"||v==="مرفوض"?"red":v==="قيد الإجراء"||v==="مسودة"?"amber":"blue";return `<span class="badge ${cls}">${esc(v||"—")}</span>`}
+ if(field.key==="drive_url"&&v)return `<a href="${esc(v)}" target="_blank" rel="noopener">فتح المستند</a>`;
+ return esc(v??"—")||"—";
+}
+function filteredRows(key){
+ let rows=[...(state.data[key]||[])];
+ if(key==="alerts")rows=allAlerts();
+ const q=state.search.trim().toLowerCase();
+ if(q)rows=rows.filter(r=>JSON.stringify({...r,employee:empName(r.employee_id)}).toLowerCase().includes(q));
+ if(state.statusFilter)rows=rows.filter(r=>r.status===state.statusFilter||r.employment_status===state.statusFilter);
+ return rows;
+}
+function toolbar(key){
+ const statuses=[...new Set((state.data[key]||[]).map(r=>r.status||r.employment_status).filter(Boolean))];
+ return `<div class="toolbar"><input class="search" id="searchInput" placeholder="بحث بالاسم أو الرقم أو أي معلومة…" value="${esc(state.search)}">
+ <select id="statusFilter"><option value="">كل الحالات</option>${statuses.map(s=>`<option ${state.statusFilter===s?"selected":""}>${esc(s)}</option>`).join("")}</select><div class="spacer"></div>
+ ${key==="payroll"&&canEdit()?`<button class="btn gold" id="generatePayroll">توليد مسير الشهر</button><button class="btn" id="wpsExport">تصدير ملف مدد/WPS</button>`:""}
+ ${key==="alerts"&&canEdit()?`<button class="btn gold" id="saveAlerts">حفظ التنبيهات المحسوبة</button>`:""}
+ <button class="btn" id="exportBtn">تصدير CSV</button>${key==="employees"&&state.user?.role==="admin"?`<button class="btn" id="backupBtn">نسخة احتياطية JSON</button><button class="btn" id="templateBtn">قالب استيراد الموظفين</button><button class="btn danger" id="deleteDemoBtn">حذف الموظفين التجريبيين</button><button class="btn danger" id="deleteAllEmpBtn">حذف كل الموظفين</button>`:""}${canEdit()&&key!=="audit"?`<button class="btn" id="importBtn">${key==="employees"?"استيراد CSV/Excel":"استيراد CSV/JSON"}</button><button class="btn primary" id="addBtn">＋ إضافة</button>`:""}</div>`;
+}
+function renderList(key){
+ const m=MODULES[key],rows=filteredRows(key),cols=key==="employees"?m.fields.filter(f=>["employee_no","name_ar","department","job","branch","employment_status","mobile"].includes(f.key)):(m.fields||[]).slice(0,7);
+ $("#content").innerHTML=toolbar(key)+`<div class="card"><div class="toolbar"><b>${rows.length} سجل</b><span class="muted">${key==="alerts"?"تشمل تنبيهات محسوبة تلقائيًا من تواريخ الانتهاء":""}</span></div>
+ ${rows.length?`<div class="table-wrap"><table><thead><tr>${cols.map(f=>`<th>${esc(f.label)}</th>`).join("")}<th>إجراءات</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr>${cols.map(f=>`<td>${valueHtml(key,f,r)}</td>`).join("")}<td><div class="actions">
+ ${key==="employees"?`<button class="btn small gold" data-profile="${r.id}">الملف الكامل</button>`:""}
+ ${canEdit()&&!String(r.id).startsWith("calc_")?`<button class="btn small" data-edit="${r.id}">تعديل</button><button class="btn small danger" data-delete="${r.id}">حذف</button>`:""}
+ </div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا توجد سجلات مطابقة.</div>`}</div>`;
+ bindToolbar(key);
+ $$("[data-edit]").forEach(b=>b.onclick=()=>openForm(key,(state.data[key]||[]).find(r=>r.id===b.dataset.edit)));
+ $$("[data-delete]").forEach(b=>b.onclick=()=>deleteRow(key,b.dataset.delete));
+ $$("[data-profile]").forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
+}
+function bindToolbar(key){
+ const s=$("#searchInput");if(s)s.oninput=e=>{state.search=e.target.value;const pos=e.target.selectionStart;renderList(key);const n=$("#searchInput");n.focus();n.setSelectionRange(pos,pos)};
+ const f=$("#statusFilter");if(f)f.onchange=e=>{state.statusFilter=e.target.value;renderList(key)};
+ const add=$("#addBtn");if(add)add.onclick=()=>openForm(key,null);
+ const exp=$("#exportBtn");if(exp)exp.onclick=()=>exportCSV(key,filteredRows(key));
+ const imp=$("#importBtn");if(imp)imp.onclick=()=>{state.importModule=key;$("#importFile").click()};
+ const bk=$("#backupBtn");if(bk)bk.onclick=downloadBackup;
+ const tp=$("#templateBtn");if(tp)tp.onclick=downloadEmployeeTemplate;
+ const dd=$("#deleteDemoBtn");if(dd)dd.onclick=()=>bulkDeleteEmployees(true);
+ const da=$("#deleteAllEmpBtn");if(da)da.onclick=()=>bulkDeleteEmployees(false);
+ const gp=$("#generatePayroll");if(gp)gp.onclick=generatePayroll;
+ const wps=$("#wpsExport");if(wps)wps.onclick=()=>exportCSV("wps_mudad",filteredRows("payroll"));
+ const sa=$("#saveAlerts");if(sa)sa.onclick=async()=>{for(const a of computedAlerts()){if(!(state.data.alerts||[]).some(x=>x.title===a.title&&x.due_date===a.due_date))await saveRow("alerts",{...a,id:uid("alert")},false)}toast("تم حفظ التنبيهات المحسوبة");render()};
+}
+
+function renderDashboard(){
+ const emps=state.data.employees||[],active=emps.filter(e=>e.employment_status==="نشط"),saudi=active.filter(e=>e.is_saudi==="نعم").length,alerts=allAlerts(),payroll=state.data.payroll||[];
+ const payrollNet=payroll.reduce((s,r)=>s+Number(r.net||0),0);
+ const depts={};active.forEach(e=>depts[e.department]=(depts[e.department]||0)+1);
+ const maxDept=Math.max(1,...Object.values(depts));
+ $("#content").innerHTML=`
+ <div class="grid kpi">
+  ${[["👥","إجمالي العاملين",active.length],["🇸🇦","السعوديون",saudi+" ("+(active.length?Math.round(saudi/active.length*100):0)+"%)"],["🔔","تنبيهات تحتاج متابعة",alerts.length],["🪪","إقامات تنتهي خلال 90 يوم",(state.data.iqamas||[]).filter(x=>daysUntil(x.expiry_date)<=90).length],["🌴","إجازات قيد الإجراء",(state.data.leaves||[]).filter(x=>x.status==="قيد الإجراء").length],["💰","صافي آخر مسير",fmtMoney(payrollNet)]].map(x=>`<div class="card kpi-card"><div class="icon">${x[0]}</div><b>${esc(x[2])}</b><span>${x[1]}</span></div>`).join("")}
+ </div>
+ <div class="grid two" style="margin-top:1rem">
+  <div class="card"><h3>العاملون حسب الإدارة</h3>${Object.entries(depts).map(([k,v])=>`<div class="bar-row"><span>${esc(k)}</span><div class="bar"><i style="width:${v/maxDept*100}%"></i></div><b>${v}</b></div>`).join("")}</div>
+  <div class="card"><h3>أقرب التنبيهات</h3>${alerts.slice(0,6).map(a=>`<div class="alert-item ${a.severity==="حرج"?"critical":""}"><span class="dot"></span><div><b>${esc(a.title)}</b><br><span class="muted">${esc(a.alert_type)} • ${fmtDate(a.due_date)} • ${a.days<0?"منتهي منذ "+Math.abs(a.days)+" يوم":"بعد "+a.days+" يوم"}</span></div><span class="badge ${a.severity==="حرج"?"red":"amber"}" style="margin-inline-start:auto">${esc(a.severity)}</span></div>`).join("")||"<p>لا تنبيهات قريبة.</p>"}</div>
+ </div>
+ <div class="grid three" style="margin-top:1rem">
+  ${[["contracts","📝 العقود وقوى","متابعة التوثيق وانتهاء العقود"],["gosi","🛡 التأمينات","أجور الاشتراك وحصص العامل والمنشأة"],["payroll","💰 الرواتب ومدد","توليد المسير وتصدير حماية الأجور"],["nitaqat","🇸🇦 نطاقات","نسبة السعودة والمستهدف"],["reports","🧮 الحاسبات","GOSI ونهاية الخدمة والإضافي"],["documents","📁 المستندات","روابط Drive الخاصة وتواريخ الانتهاء"]].filter(x=>canModule(x[0])).map(x=>`<button class="card report-btn" data-go="${x[0]}"><span><b>${x[1]}</b><br><span class="muted">${x[2]}</span></span><span>←</span></button>`).join("")}
+ </div>`;
+ $$("[data-go]").forEach(b=>b.onclick=()=>{state.module=b.dataset.go;render()});
+}
+function setting(key,fallback){const s=(state.data.settings||[]).find(x=>x.key===key);return s?Number(s.value):fallback}
+function renderReports(){
+ const emps=state.data.employees||[];
+ $("#content").innerHTML=`<div class="grid two">
+ <div class="card"><h3>تقارير جاهزة</h3><div class="report-list">
+ ${[["employees","كشف العاملين"],["contracts","العقود وحالة قوى"],["iqamas","الإقامات القريبة من الانتهاء"],["work_permits","رخص العمل والمقابل المالي"],["gosi","التأمينات الاجتماعية"],["medical","التأمين الطبي والمعالون"],["attendance","الحضور والغياب"],["leaves","الإجازات"],["payroll","مسير الرواتب وحماية الأجور"],["alerts","كل التنبيهات"],["audit","سجل التدقيق"]].filter(x=>canModule(x[0])||x[0]==="audit"&&state.user.role==="admin").map(x=>`<button class="btn report-btn" data-report="${x[0]}"><span>${x[1]}</span><span>CSV / طباعة ←</span></button>`).join("")}
+ </div><p class="muted">التصدير يحترم صلاحيات المستخدم في وضع Google Sheet، ويُسجل في التدقيق.</p></div>
+ <div class="grid">
+  <div class="card"><h3>حاسبة التأمينات GOSI</h3><div class="form-grid"><label>أجر الاشتراك<input id="gosiWage" type="number" value="10000"></label><label>الجنسية<select id="gosiType"><option value="saudi">سعودي</option><option value="non">غير سعودي</option></select></label></div><div id="gosiResult" class="calc-result"></div><p class="muted">النسب من الإعدادات وبتاريخ سريان، وراجع GOSI قبل الاعتماد النهائي.</p></div>
+  <div class="card"><h3>حاسبة مكافأة نهاية الخدمة</h3><div class="form-grid"><label>العامل<select id="eosbEmp">${emps.map(e=>`<option value="${e.id}">${esc(e.name_ar)}</option>`).join("")}</select></label><label>سبب الانتهاء<select id="eosbReason"><option value="termination">انتهاء/فسخ من المنشأة</option><option value="resignation">استقالة</option></select></label><label>آخر يوم عمل<input id="eosbDate" type="date" value="${today()}"></label></div><button class="btn primary" id="eosbCalc" style="margin-top:1rem">احسب واحفظ مسودة</button><div id="eosbResult" class="calc-result">اختر العامل ثم احسب.</div></div>
+  <div class="card"><h3>حاسبة الإضافي</h3><div class="form-grid"><label>الراتب الشهري<input id="otSalary" type="number" value="8000"></label><label>ساعات الإضافي<input id="otHours" type="number" value="10"></label><label>المعامل<input id="otMult" type="number" step="0.1" value="${setting("overtime_multiplier",1.5)}"></label></div><div id="otResult" class="calc-result"></div></div>
+ </div></div>`;
+ $$("[data-report]").forEach(b=>b.onclick=()=>{state.module=b.dataset.report;render();setTimeout(()=>toast("استخدم تصدير CSV أو زر الطباعة أعلى الصفحة"),100)});
+ const calcGosi=()=>{const w=Math.min(Number($("#gosiWage").value||0),45000),saudi=$("#gosiType").value==="saudi",emp=saudi?w*setting("gosi_saudi_employee_rate",9.75)/100:0,er=w*(saudi?setting("gosi_saudi_employer_rate",11.75):setting("gosi_non_saudi_employer_rate",2))/100;$("#gosiResult").innerHTML=`حصة العامل <b>${fmtMoney(emp)}</b><br>حصة المنشأة <b>${fmtMoney(er)}</b><br>الإجمالي ${fmtMoney(emp+er)}`};
+ $("#gosiWage").oninput=calcGosi;$("#gosiType").onchange=calcGosi;calcGosi();
+ const calcOt=()=>{const amt=Number($("#otSalary").value||0)/240*Number($("#otMult").value||1.5)*Number($("#otHours").value||0);$("#otResult").innerHTML=`قيمة الإضافي <b>${fmtMoney(amt)}</b>`};
+ ["otSalary","otHours","otMult"].forEach(id=>$("#"+id).oninput=calcOt);calcOt();
+ $("#eosbCalc").onclick=async()=>{const e=emps.find(x=>x.id===$("#eosbEmp").value);if(!e)return;const years=Math.max(0,(new Date($("#eosbDate").value)-new Date(e.hire_date))/(365.25*86400000)),wage=Number(e.basic_salary||0)+Number(e.housing||0)+Number(e.transport||0)+Number(e.other_allowances||0);let award=(Math.min(years,5)*wage/2+Math.max(years-5,0)*wage);if($("#eosbReason").value==="resignation")award*=years<2?0:years<5?1/3:years<10?2/3:1;$("#eosbResult").innerHTML=`سنوات الخدمة <b>${years.toFixed(2)}</b><br>آخر أجر ${fmtMoney(wage)}<br>المكافأة التقديرية <b>${fmtMoney(award)}</b>`;if(canEdit()&&canModule("eosb"))await saveRow("eosb",{id:uid("eosb"),employee_id:e.id,termination_type:$("#eosbReason").value==="resignation"?"استقالة":"انتهاء عقد",last_working_day:$("#eosbDate").value,service_years:years.toFixed(2),last_wage:wage,eosb_amount:Math.round(award),leave_balance_amount:0,other_dues:0,deductions:0,net_amount:Math.round(award),paid_at:"",status:"مسودة"},false)};
+}
+
+function fieldInput(f,row){
+ const v=row?.[f.key]??(f.key==="status"?"نشط":f.type==="date"?today():"");
+ if(f.type==="employee")return `<select name="${f.key}"><option value="">اختر العامل</option>${(state.data.employees||[]).map(e=>`<option value="${e.id}" ${v===e.id?"selected":""}>${esc(e.name_ar)} - ${esc(e.employee_no)}</option>`).join("")}</select>`;
+ if(f.type==="select")return `<select name="${f.key}">${(f.options||[]).map(o=>`<option ${String(v)===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+ if(f.type==="textarea")return `<textarea name="${f.key}">${esc(v)}</textarea>`;
+ const type=f.type==="money"?"number":f.type;
+ return `<input name="${f.key}" type="${type}" ${f.type==="money"?'step="0.01" min="0"':""} value="${esc(v)}">`;
+}
+function openForm(key,row){
+ const m=MODULES[key];$("#modalTitle").textContent=(row?"تعديل ":"إضافة ")+m.title;
+ $("#modalBody").innerHTML=`<form id="crudForm"><div class="form-grid">${m.fields.map(f=>`<label>${esc(f.label)}${fieldInput(f,row)}</label>`).join("")}</div>
+ ${key==="users"?`<p class="muted">كلمة المرور لا تُحفظ هنا. في وضع Google Sheet ينشئ المدير المستخدم من الخادم أو يعيد تعيين كلمة المرور، وتُحفظ مجزأة فقط.</p>`:""}
+ <div class="form-actions"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" id="cancelForm">إلغاء</button></div></form>`;
+ $("#modal").classList.remove("hidden");$("#cancelForm").onclick=closeModal;
+ $("#crudForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),obj={...(row||{}),id:row?.id||uid(key.slice(0,3))};m.fields.forEach(f=>{let v=fd.get(f.key);if(f.type==="money"||f.type==="number")v=Number(v||0);obj[f.key]=v});
+ if(key==="payroll"){obj.gross=Number(obj.basic||0)+Number(obj.housing||0)+Number(obj.transport||0)+Number(obj.other_allowances||0)+Number(obj.overtime_amount||0)+Number(obj.bonus||0);obj.net=obj.gross-Number(obj.absence_deduction||0)-Number(obj.gosi_employee||0)-Number(obj.loan_deduction||0)-Number(obj.other_deductions||0)}
+ if(key==="leaves"&&obj.start_date&&obj.end_date)obj.days=Math.max(1,Math.round((new Date(obj.end_date)-new Date(obj.start_date))/86400000)+1);
+ await saveRow(key,obj,true);closeModal();render()};
+}
+function closeModal(){$("#modal").classList.add("hidden")}
+async function saveRow(key,obj,notify=true){
+ if(apiMode()){const saved=await api("save",{collection:key,row:obj});obj=saved}
+ const arr=state.data[key]=state.data[key]||[],i=arr.findIndex(r=>r.id===obj.id);if(i>=0)arr[i]=obj;else arr.unshift(obj);
+ if(!apiMode()){audit(i>=0?"تعديل":"إضافة",MODULES[key]?.title||key,obj.id,JSON.stringify(obj).slice(0,300));saveDemo()}
+ if(notify)toast("تم الحفظ");return obj;
+}
+async function deleteRow(key,id){
+ if(!confirm("حذف هذا السجل؟ في وضع Google Sheet يكون الحذف ناعمًا ومسجلًا في التدقيق."))return;
+ if(apiMode())await api("delete",{collection:key,id});
+ state.data[key]=(state.data[key]||[]).filter(r=>r.id!==id);
+ if(!apiMode()){audit("حذف",MODULES[key].title,id,"");saveDemo()}
+ toast("تم الحذف");render();
+}
+function openProfile(id){
+ const e=(state.data.employees||[]).find(x=>x.id===id);if(!e)return;
+ const related=["contracts","iqamas","work_permits","passports","gosi","medical","attendance","leaves","payroll","documents","evaluations","discipline"].filter(k=>canModule(k));
+ $("#drawerTitle").textContent="ملف العامل";
+ $("#drawerBody").innerHTML=`<div class="profile-head"><div class="avatar">${esc((e.name_ar||"ع").slice(0,1))}</div><div><h3 style="margin:0">${esc(e.name_ar)}</h3><span class="muted">${esc(e.job)} • ${esc(e.department)} • ${esc(e.employee_no)}</span><br><span class="badge">${esc(e.employment_status)}</span> <span class="badge gold">${esc(e.nationality)}</span></div></div>
+ <div class="detail-grid" style="margin-top:1rem">${MODULES.employees.fields.map(f=>`<div class="detail"><span>${esc(f.label)}</span><b>${valueHtml("employees",f,e)}</b></div>`).join("")}</div>
+ <div class="tabs">${related.map((k,i)=>`<button class="tab ${i===0?"active":""}" data-tab="${k}">${MODULES[k].icon} ${MODULES[k].title}</button>`).join("")}</div><div id="profileTab"></div>`;
+ $("#drawer").classList.remove("hidden");
+ const show=k=>{$$("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===k));const rows=(state.data[k]||[]).filter(r=>r.employee_id===id),cols=MODULES[k].fields.filter(f=>f.type!=="employee").slice(0,6);$("#profileTab").innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr>${cols.map(f=>`<th>${esc(f.label)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(f=>`<td>${valueHtml(k,f,r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا سجلات في ${MODULES[k].title}.</div>`};
+ $$("[data-tab]").forEach(b=>b.onclick=()=>show(b.dataset.tab));if(related[0])show(related[0]);
+}
+function csvEscape(v){v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportCSV(key,rows){
+ const fields=MODULES[key]?.fields||Object.keys(rows[0]||{}).map(k=>F(k,k));
+ const head=fields.map(f=>f.key),labels=fields.map(f=>f.label);
+ const lines=[labels.join(","),...rows.map(r=>head.map(k=>csvEscape(k==="employee_id"?empName(r[k]):r[k])).join(","))];
+ const blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=key+"-"+today()+".csv";a.click();URL.revokeObjectURL(a.href);
+ audit("تصدير",MODULES[key]?.title||key,"",rows.length+" سجل");toast("تم تصدير "+rows.length+" سجل");
+}
+function parseCSV(text){
+ const rows=[];let row=[],cell="",q=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(q&&c==='"'&&n==='"'){cell+='"';i++}else if(c==='"')q=!q;else if(!q&&(c===","||c===";"||c==="\t")){row.push(cell);cell=""}else if(!q&&(c==="\n"||c==="\r")){if(cell||row.length){row.push(cell);rows.push(row);row=[];cell=""}if(c==="\r"&&n==="\n")i++}else cell+=c}
+ if(cell||row.length){row.push(cell);rows.push(row)}const head=rows.shift()||[];return rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(head.map((h,i)=>[h.trim(),r[i]||""])));
+}
+
+function downloadBlob(name,content,type){const blob=new Blob([content],{type}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function downloadBackup(){downloadBlob("hr-backup-"+today()+".json",JSON.stringify({company:window.HR_CONFIG?.COMPANY_NAME,exported_at:new Date().toISOString(),data:state.data},null,2),"application/json;charset=utf-8");audit("نسخة احتياطية","الموظفون","","JSON قبل الحذف أو الاستيراد");toast("تم تنزيل النسخة الاحتياطية")}
+function downloadEmployeeTemplate(){const fields=MODULES.employees.fields;downloadBlob("قالب-استيراد-الموظفين.csv","\ufeff"+fields.map(f=>f.label).join(",")+"\n"+fields.map(f=>f.key==="branch"?"المدينة المنورة":f.key==="employment_status"?"نشط":"").join(","),"text/csv;charset=utf-8");toast("تم تنزيل قالب الاستيراد")}
+function isDemoEmployee(e){return e.is_demo==="نعم"||e.is_demo===true||/^emp\d+$/.test(String(e.id||""))||String(e.notes||"").includes("بيانات تجريبية")}
+async function bulkDeleteEmployees(demoOnly){
+ if(state.user?.role!=="admin"){toast("الحذف الجماعي للمدير فقط");return}
+ const targets=(state.data.employees||[]).filter(e=>!demoOnly||isDemoEmployee(e));
+ if(!targets.length){toast(demoOnly?"لا يوجد موظفون تجريبيون":"لا يوجد موظفون");return}
+ const phrase=demoOnly?"احذف التجريبيين":"حذف الكل";
+ const typed=prompt((demoOnly?"سيتم حذف ":"سيتم حذف كل ")+targets.length+" موظف وكل سجلاتهم المرتبطة.\nستنزل نسخة احتياطية JSON أولًا.\nللتأكيد اكتب: "+phrase);
+ if(typed!==phrase){toast("ألغي الحذف");return}
+ downloadBackup();
+ const ids=new Set(targets.map(e=>e.id));
+ const related=["dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","payroll","loans","eosb","discipline","evaluations","documents","alerts"];
+ try{
+  if(apiMode()){
+   for(const key of related)for(const r of [...(state.data[key]||[])].filter(r=>ids.has(r.employee_id)))await api("delete",{collection:key,id:r.id});
+   for(const e of targets)await api("delete",{collection:"employees",id:e.id});
+  }
+  related.forEach(key=>state.data[key]=(state.data[key]||[]).filter(r=>!ids.has(r.employee_id)));
+  state.data.employees=(state.data.employees||[]).filter(e=>!ids.has(e.id));
+  if(!apiMode()){audit(demoOnly?"حذف الموظفين التجريبيين":"حذف كل الموظفين","ملفات العاملين","",targets.length+" موظف");saveDemo()}
+  toast("تم حذف "+targets.length+" موظف");render();
+ }catch(err){toast("تعذر إكمال الحذف: "+err.message)}
+}
+function normHeader(v){return String(v??"").trim().toLowerCase().replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\s_\-\/()]+/g,"")}
+const EMP_SYNONYMS={employee_no:["الرقم الوظيفي","رقم الموظف","كود الموظف","employee_no","employeeno","id"],name_ar:["الاسم بالعربية","الاسم","اسم الموظف","الاسم الكامل","name_ar","name"],name_en:["الاسم بالإنجليزية","name_en","englishname"],nationality:["الجنسية","nationality"],is_saudi:["سعودي؟","سعودي","is_saudi"],gender:["الجنس","gender"],birth_date:["تاريخ الميلاد","birth_date","dateofbirth"],national_id:["الهوية / الإقامة","رقم الهوية","رقم الإقامة","الهوية","الإقامة","national_id","iqama"],passport_no:["رقم الجواز","الجواز","passport_no","passport"],mobile:["الجوال","رقم الجوال","الهاتف","mobile","phone"],email:["البريد","البريد الإلكتروني","email"],branch:["الفرع","branch","المدرسة"],department:["الإدارة / القسم","القسم","الإدارة","department"],job:["المسمى الوظيفي","الوظيفة","المهنة","job","position"],manager:["المدير المباشر","المدير","manager"],hire_date:["تاريخ التعيين","تاريخ المباشرة","hire_date"],employment_status:["حالة العمل","الحالة","employment_status"],basic_salary:["الراتب الأساسي","الأساسي","basic_salary","salary"],housing:["بدل السكن","السكن","housing"],transport:["بدل النقل","النقل","transport"],other_allowances:["بدلات أخرى","البدلات","other_allowances"],iban_last4:["آخر 4 من الآيبان","الآيبان","iban_last4","iban"],notes:["ملاحظات","notes"]};
+function autoMap(header){const n=normHeader(header);for(const f of MODULES.employees.fields){if(normHeader(f.key)===n||normHeader(f.label)===n)return f.key;if((EMP_SYNONYMS[f.key]||[]).some(x=>normHeader(x)===n))return f.key}return ""}
+function excelDate(v){const n=Number(v);if(!Number.isFinite(n)||n<20000||n>80000)return v;return new Date(Date.UTC(1899,11,30)+n*86400000).toISOString().slice(0,10)}
+async function parseXLSX(file){
+ const buf=new Uint8Array(await file.arrayBuffer()),dv=new DataView(buf.buffer);
+ let eocd=-1;for(let i=buf.length-22;i>=0;i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+ if(eocd<0)throw new Error("ملف Excel غير صالح");
+ const count=dv.getUint16(eocd+10,true);let off=dv.getUint32(eocd+16,true);const files={};
+ for(let i=0;i<count;i++){const method=dv.getUint16(off+10,true),size=dv.getUint32(off+20,true),nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true),local=dv.getUint32(off+42,true),name=new TextDecoder().decode(buf.slice(off+46,off+46+nlen));files[name]={method,size,local};off+=46+nlen+elen+clen}
+ async function read(name){const f=files[name];if(!f)return "";const nlen=dv.getUint16(f.local+26,true),elen=dv.getUint16(f.local+28,true),start=f.local+30+nlen+elen,data=buf.slice(start,start+f.size);if(f.method===0)return new TextDecoder().decode(data);if(f.method!==8||typeof DecompressionStream==="undefined")throw new Error("متصفحك لا يدعم قراءة Excel، احفظ الملف CSV");const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));return await new Response(stream).text()}
+ const shared=[];const ss=await read("xl/sharedStrings.xml");
+ if(ss){const doc=new DOMParser().parseFromString(ss,"application/xml");[...doc.getElementsByTagName("si")].forEach(si=>shared.push([...si.getElementsByTagName("t")].map(t=>t.textContent).join("")))}
+ const sheetName=Object.keys(files).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()[0];
+ const xml=await read(sheetName);if(!xml)throw new Error("لا توجد ورقة بيانات في Excel");
+ const doc=new DOMParser().parseFromString(xml,"application/xml"),grid=[];
+ [...doc.getElementsByTagName("row")].forEach(row=>{const vals=[];[...row.getElementsByTagName("c")].forEach(c=>{const ref=c.getAttribute("r")||"",letters=ref.replace(/\d/g,"");let col=0;for(const ch of letters)col=col*26+(ch.charCodeAt(0)-64);col--;const t=c.getAttribute("t");let v="";if(t==="inlineStr")v=[...c.getElementsByTagName("t")].map(x=>x.textContent).join("");else{const raw=c.getElementsByTagName("v")[0]?.textContent||"";v=t==="s"?shared[Number(raw)]||"":raw}vals[col]=v});grid.push(vals)});
+ const head=(grid.shift()||[]).map(x=>String(x??"").trim());
+ return grid.filter(r=>r.some(x=>String(x??"").trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]??""])));
+}
+function openEmployeeImport(rows,fileName){
+ if(!rows.length){toast("لا توجد صفوف للاستيراد");return}
+ const headers=Object.keys(rows[0]),fields=MODULES.employees.fields;
+ $("#modalTitle").textContent="مطابقة أعمدة استيراد الموظفين";
+ $("#modalBody").innerHTML=`<p class="muted">الملف: ${esc(fileName)} • ${rows.length} صف. راجع مطابقة كل عمود، واختر «تجاهل» لما لا تريده. يفضل تنزيل نسخة احتياطية قبل الاستيراد.</p>
+ <div class="mapping-wrap"><table><thead><tr><th>عمود الملف</th><th>أول قيمة</th><th>حقل المنصة</th></tr></thead><tbody>
+ ${headers.map((h,i)=>`<tr><td><b>${esc(h)}</b></td><td>${esc(rows[0][h])}</td><td><select data-map="${i}"><option value="">تجاهل</option>${fields.map(f=>`<option value="${f.key}" ${autoMap(h)===f.key?"selected":""}>${esc(f.label)}</option>`).join("")}</select></td></tr>`).join("")}
+ </tbody></table></div>
+ <div class="form-grid" style="margin-top:1rem"><label>عند تكرار الرقم الوظيفي أو الهوية<select id="dupMode"><option value="skip">تخطي المكرر</option><option value="update">تحديث الموجود</option></select></label></div>
+ <div class="form-actions"><button class="btn" id="importBackup">نسخة احتياطية أولًا</button><button class="btn primary" id="confirmImport">استيراد الموظفين</button><button class="btn" id="cancelImport">إلغاء</button></div>`;
+ $("#modal").classList.remove("hidden");
+ $("#cancelImport").onclick=closeModal;$("#importBackup").onclick=downloadBackup;
+ $("#confirmImport").onclick=async()=>{
+  const mapping=headers.map((h,i)=>[h,$('[data-map="'+i+'"]').value]).filter(x=>x[1]);
+  if(!mapping.some(x=>x[1]==="name_ar")){toast("لازم مطابقة عمود الاسم بالعربية");return}
+  let ok=0,skip=0,err=0;const dup=$("#dupMode").value;
+  for(const r of rows){
+   const obj={branch:"المدينة المنورة",employment_status:"نشط",is_demo:"لا"};
+   mapping.forEach(([h,k])=>{let v=r[h];const f=fields.find(x=>x.key===k);if(f?.type==="date")v=excelDate(v);if(f&&(f.type==="money"||f.type==="number"))v=Number(String(v??"").replace(/[^0-9.\-]/g,"")||0);obj[k]=typeof v==="string"?v.trim():v});
+   if(!obj.name_ar){skip++;continue}
+   if(!obj.is_saudi)obj.is_saudi=/سعود/.test(obj.nationality||"")?"نعم":"لا";
+   if(obj.iban_last4)obj.iban_last4=String(obj.iban_last4).replace(/\s/g,"").slice(-4);
+   const existing=(state.data.employees||[]).find(e=>(obj.employee_no&&String(e.employee_no)===String(obj.employee_no))||(obj.national_id&&String(e.national_id)===String(obj.national_id)));
+   if(existing&&dup==="skip"){skip++;continue}
+   obj.id=existing?existing.id:uid("emp");
+   try{await saveRow("employees",{...(existing||{}),...obj},false);ok++}catch(e){err++}
+  }
+  audit("استيراد موظفين","ملفات العاملين","",ok+" من "+fileName+"، تخطي "+skip+"، أخطاء "+err);
+  if(!apiMode())saveDemo();
+  closeModal();toast("تم استيراد "+ok+" موظف، تخطي "+skip+(err?"، أخطاء "+err:""));render();
+ };
+}
+async function importFile(file){
+ const key=state.importModule;let rows;
+ try{rows=file.name.toLowerCase().endsWith(".xlsx")?await parseXLSX(file):file.name.toLowerCase().endsWith(".json")?JSON.parse(await file.text()):parseCSV(await file.text())}catch(e){toast("تعذر قراءة الملف: "+e.message);return}
+ if(!Array.isArray(rows)){toast("الملف يجب أن يحتوي قائمة سجلات");return}
+ if(key==="employees"){openEmployeeImport(rows,file.name);return}
+ let ok=0;for(const r of rows){const obj={...r,id:r.id||uid(key.slice(0,3))};MODULES[key].fields.forEach(f=>{if((f.type==="money"||f.type==="number")&&obj[f.key]!==undefined)obj[f.key]=Number(obj[f.key]||0)});await saveRow(key,obj,false);ok++}
+ audit("استيراد",MODULES[key].title,"",ok+" سجل من "+file.name);toast("تم استيراد "+ok+" سجل");render();
+}
+async function generatePayroll(){
+ const period=prompt("شهر المسير بصيغة YYYY-MM",today().slice(0,7));if(!period)return;
+ if((state.data.payroll||[]).some(r=>r.period===period)&&!confirm("يوجد مسير لهذا الشهر. إعادة توليده ستضيف سجلات جديدة، متابعة؟"))return;
+ for(const e of (state.data.employees||[]).filter(x=>x.employment_status==="نشط")){
+  const ot=(state.data.overtime||[]).filter(x=>x.employee_id===e.id&&String(x.date).startsWith(period)).reduce((s,x)=>s+Number(x.amount||0),0);
+  const loan=(state.data.loans||[]).find(x=>x.employee_id===e.id&&x.status==="نشط");
+  const wage=Math.min(Number(e.basic_salary||0)+Number(e.housing||0),45000),gosi=e.is_saudi==="نعم"?Math.round(wage*setting("gosi_saudi_employee_rate",9.75)/100):0;
+  const gross=Number(e.basic_salary||0)+Number(e.housing||0)+Number(e.transport||0)+Number(e.other_allowances||0)+ot;
+  const deductions=gosi+Number(loan?.installment||0);
+  await saveRow("payroll",{id:uid("pay"),period,employee_id:e.id,basic:e.basic_salary,housing:e.housing,transport:e.transport,other_allowances:e.other_allowances,overtime_amount:ot,bonus:0,absence_deduction:0,gosi_employee:gosi,loan_deduction:Number(loan?.installment||0),other_deductions:0,gross,net:gross-deductions,iban_last4:e.iban_last4,wps_status:"جاهز للرفع",status:"مسودة"},false);
+ }
+ toast("تم توليد مسير "+period);render();
+}
+function render(){
+ if(!canModule(state.module))state.module="dashboard";
+ renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;
+ $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":"بحث وإضافة وتعديل وتصدير وطباعة";
+ if(state.module==="dashboard")renderDashboard();else if(state.module==="reports")renderReports();else renderList(state.module);
+}
+async function enterApp(user,data){
+ state.user=user;if(data)state.data=data;
+ $("#loginView").classList.add("hidden");$("#appView").classList.remove("hidden");
+ $("#demoBox").classList.toggle("hidden",apiMode());render();
+}
+$("#loginForm").onsubmit=async e=>{
+ e.preventDefault();$("#loginError").textContent="";
+ const username=$("#loginUser").value.trim(),password=$("#loginPass").value;
+ try{
+  if(apiMode()){const out=await api("login",{username,password});state.token=out.token;sessionStorage.setItem("hr_token",out.token);const boot=await api("bootstrap");await enterApp(out.user,boot.data)}
+  else{const data=loadDemo(),user=(data.users||[]).find(u=>u.username===username&&u.status==="نشط");if(!user||password!=="demo123")throw new Error("بيانات الدخول التجريبية غير صحيحة");await enterApp(user,data)}
+ }catch(err){$("#loginError").textContent=err.message}
+};
+$("#logoutBtn").onclick=async()=>{try{if(apiMode())await api("logout")}catch(e){}state.token="";sessionStorage.removeItem("hr_token");location.reload()};
+$("#menuBtn").onclick=()=>$("#sidebar").classList.toggle("open");
+$("#modalClose").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+$("#drawerClose").onclick=()=>$("#drawer").classList.add("hidden");$("#drawer").onclick=e=>{if(e.target.id==="drawer")$("#drawer").classList.add("hidden")};
+$("#printBtn").onclick=()=>window.print();
+$("#alertsBtn").onclick=()=>{state.module="alerts";render()};
+$("#importFile").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
+if(apiMode()){$("#demoBox").innerHTML="<b>متصل بـ Google Sheet</b><span>سجل الدخول بالمستخدم الذي أنشأه مدير النظام في الخادم.</span>";$("#loginPass").value=""}
+})();
