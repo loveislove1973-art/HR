@@ -105,7 +105,7 @@ function renderNav(){
  $$("#sideNav [data-module]").forEach(b=>b.onclick=()=>{state.module=b.dataset.module;state.search="";state.statusFilter="";$("#sidebar").classList.remove("open");render()});
  $("#userChip").innerHTML=`<b>${esc(state.user.display_name||state.user.username)}</b><br><span>${esc(state.user.username)} • ${esc(state.user.role)}</span>`;
  $("#alertCount").textContent=allAlerts().length;
- $("#modeBadge").textContent=apiMode()?"متصل بـ Google Sheet":"وضع تجريبي";
+ $("#modeBadge").textContent=apiMode()?"نظام شؤون العاملين":"وضع تجريبي";
  $("#companyName").textContent=window.HR_CONFIG?.COMPANY_NAME||"مدارس أجيال الحديثة الأهلية في المدينة المنورة";
 }
 function valueHtml(moduleKey,field,row){
@@ -184,7 +184,7 @@ function renderReports(){
  $("#content").innerHTML=`<div class="grid two">
  <div class="card"><h3>تقارير جاهزة</h3><div class="report-list">
  ${[["employees","كشف العاملين"],["contracts","العقود وحالة قوى"],["iqamas","الإقامات القريبة من الانتهاء"],["work_permits","رخص العمل والمقابل المالي"],["gosi","التأمينات الاجتماعية"],["medical","التأمين الطبي والمعالون"],["attendance","الحضور والغياب"],["leaves","الإجازات"],["payroll","مسير الرواتب وحماية الأجور"],["alerts","كل التنبيهات"],["audit","سجل التدقيق"]].filter(x=>canModule(x[0])||x[0]==="audit"&&state.user.role==="admin").map(x=>`<button class="btn report-btn" data-report="${x[0]}"><span>${x[1]}</span><span>CSV / طباعة ←</span></button>`).join("")}
- </div><p class="muted">التصدير يحترم صلاحيات المستخدم في وضع Google Sheet، ويُسجل في التدقيق.</p></div>
+ </div><p class="muted">التصدير يحترم صلاحيات المستخدم، ويُسجل في التدقيق.</p></div>
  <div class="grid">
   <div class="card"><h3>حاسبة التأمينات GOSI</h3><div class="form-grid"><label>أجر الاشتراك<input id="gosiWage" type="number" value="10000"></label><label>الجنسية<select id="gosiType"><option value="saudi">سعودي</option><option value="non">غير سعودي</option></select></label></div><div id="gosiResult" class="calc-result"></div><p class="muted">النسب من الإعدادات وبتاريخ سريان، وراجع GOSI قبل الاعتماد النهائي.</p></div>
   <div class="card"><h3>حاسبة مكافأة نهاية الخدمة</h3><div class="form-grid"><label>العامل<select id="eosbEmp">${emps.map(e=>`<option value="${e.id}">${esc(e.name_ar)}</option>`).join("")}</select></label><label>سبب الانتهاء<select id="eosbReason"><option value="termination">انتهاء/فسخ من المنشأة</option><option value="resignation">استقالة</option></select></label><label>آخر يوم عمل<input id="eosbDate" type="date" value="${today()}"></label></div><button class="btn primary" id="eosbCalc" style="margin-top:1rem">احسب واحفظ مسودة</button><div id="eosbResult" class="calc-result">اختر العامل ثم احسب.</div></div>
@@ -209,7 +209,7 @@ function fieldInput(f,row){
 function openForm(key,row){
  const m=MODULES[key];$("#modalTitle").textContent=(row?"تعديل ":"إضافة ")+m.title;
  $("#modalBody").innerHTML=`<form id="crudForm"><div class="form-grid">${m.fields.map(f=>`<label>${esc(f.label)}${fieldInput(f,row)}</label>`).join("")}</div>
- ${key==="users"?`<p class="muted">كلمة المرور لا تُحفظ هنا. الحد الأدنى 6 حروف، وفي وضع Google Sheet ينشئ المدير المستخدم من الخادم أو يعيد تعيين كلمة المرور، وتُحفظ مجزأة فقط.</p>`:""}
+ ${key==="users"?`<p class="muted">كلمة المرور لا تُحفظ هنا. الحد الأدنى 6 حروف، وينشئ المدير المستخدم أو يعيد تعيين كلمة المرور، وتُحفظ مجزأة فقط.</p>`:""}
  <div class="form-actions"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" id="cancelForm">إلغاء</button></div></form>`;
  $("#modal").classList.remove("hidden");$("#cancelForm").onclick=closeModal;
  $("#crudForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),obj={...(row||{}),id:row?.id||uid(key.slice(0,3))};m.fields.forEach(f=>{let v=fd.get(f.key);if(f.type==="money"||f.type==="number")v=Number(v||0);obj[f.key]=v});
@@ -225,7 +225,7 @@ async function saveRow(key,obj,notify=true){
  if(notify)toast("تم الحفظ");return obj;
 }
 async function deleteRow(key,id){
- if(!confirm("حذف هذا السجل؟ في وضع Google Sheet يكون الحذف ناعمًا ومسجلًا في التدقيق."))return;
+ if(!confirm("حذف هذا السجل؟ يكون الحذف ناعمًا ومسجلًا في التدقيق."))return;
  if(apiMode())await api("delete",{collection:key,id});
  state.data[key]=(state.data[key]||[]).filter(r=>r.id!==id);
  if(!apiMode()){audit("حذف",MODULES[key].title,id,"");saveDemo()}
@@ -379,5 +379,5 @@ $("#drawerClose").onclick=()=>$("#drawer").classList.add("hidden");$("#drawer").
 $("#printBtn").onclick=()=>{const m=MODULES[state.module];$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA",{weekday:"long",year:"numeric",month:"long",day:"numeric"});window.print()};
 $("#alertsBtn").onclick=()=>{state.module="alerts";render()};
 $("#importFile").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
-if(apiMode()){$("#demoBox").innerHTML="<b>متصل بـ Google Sheet</b><span>سجل الدخول بالمستخدم الذي أنشأه مدير النظام في الخادم. الحد الأدنى لكلمة المرور 6 حروف.</span>";$("#loginPass").value=""}
+if(apiMode()){$("#demoBox").innerHTML="<b>مرحبًا بك</b><span>سجل الدخول بالمستخدم الذي أنشأه مدير النظام. الحد الأدنى لكلمة المرور 6 حروف.</span>";$("#loginPass").value=""}
 })();
