@@ -59,71 +59,14 @@ function empName(id){const e=(state.data.employees||[]).find(x=>x.id===id);retur
 function canEdit(m){if(!state.user)return false;if(state.user.role==="admin")return true;if(m==="users"||m==="audit"||m==="settings")return false;if(m)return userPerms()[m]==="edit";return Object.values(userPerms()).includes("edit")}
 function canModule(m){if(!state.user)return false;if(m==="dashboard"||m==="about")return true;if(m==="users")return state.user.role==="admin";if(state.user.role==="admin")return true;return Boolean(userPerms()[m])}
 
-/* ===== هوية الشركة القابلة للتخصيص (النسخة المفتوحة) =====
-   ترتيب الأولوية: إعدادات الخادم (جدول settings) ← حفظ المتصفح المحلي
-   ← قيم js/config.js الافتراضية العامة. رقم واتساب الإرسال يبقى مرتبطًا
-   بمفتاح whatsapp_sender_number الحالي حتى لا تتغير بوابة خدمات واتساب. */
-const IDENTITY_STORAGE_KEY="hr_identity_v1";
-const IDENTITY_SETTING_KEYS={name:"company_name",slogan:"company_slogan",logo:"company_logo_url",phone:"company_phone",mobile:"company_mobile",whatsapp:"whatsapp_sender_number"};
-const GENERIC_LOGO="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect width="240" height="240" rx="44" fill="#4b2a17"/><circle cx="92" cy="96" r="30" fill="#f0c13a"/><circle cx="152" cy="96" r="30" fill="#e5862f"/><path d="M42 196c12-34 38-50 68-50s56 16 68 50z" fill="#fff7e8"/><rect x="34" y="196" width="172" height="10" rx="5" fill="#f0c13a"/></svg>');
-function configIdentity(){const c=window.HR_CONFIG||{};return{name:c.COMPANY_NAME||"اسم الشركة",slogan:c.COMPANY_SLOGAN||"",logo:c.COMPANY_LOGO_URL||"",phone:c.COMPANY_PHONE||"",mobile:c.COMPANY_MOBILE||"",whatsapp:c.COMPANY_WHATSAPP||""}}
-function localIdentity(){try{const o=JSON.parse(localStorage.getItem(IDENTITY_STORAGE_KEY)||"null");return o&&typeof o==="object"?o:{}}catch(e){return{}}}
-function settingsIdentity(){const o={},rows=state.data?.settings||[];Object.entries(IDENTITY_SETTING_KEYS).forEach(([field,key])=>{const row=rows.find(x=>x.key===key);if(row&&String(row.value??"")!=="")o[field]=String(row.value)});return o}
-function currentIdentity(){return{...configIdentity(),...localIdentity(),...settingsIdentity()}}
-function companyName(){return currentIdentity().name||"اسم الشركة"}
-function identityContactText(id=currentIdentity()){const parts=[];if(id.phone)parts.push("الهاتف: "+id.phone);if(id.mobile)parts.push("الجوال: "+id.mobile);if(id.whatsapp)parts.push("واتساب: "+id.whatsapp);return parts.join(" · ")}
-function applyIdentity(){
- const id=currentIdentity(),name=id.name||"اسم الشركة",slogan=id.slogan||"",contact=identityContactText(id);
- $$("[data-company-name]").forEach(el=>el.textContent=name);
- $$("[data-company-slogan]").forEach(el=>{el.textContent=slogan;el.hidden=!slogan});
- $$("[data-company-contact]").forEach(el=>{el.textContent=contact;el.hidden=!contact});
- const logo=id.logo||GENERIC_LOGO;
- $$(".school-logo").forEach(el=>{el.style.backgroundImage='url("'+String(logo).replace(/"/g,"%22")+'")';el.style.backgroundSize="contain";el.style.backgroundPosition="center";el.style.backgroundRepeat="no-repeat"});
- $$(".school-logo-img").forEach(el=>{if(el.getAttribute("role")==="img")el.setAttribute("aria-label","شعار "+name)});
- const icon=document.querySelector('link[rel="icon"]');if(icon&&id.logo)icon.href=id.logo;
- if(!state.user)document.title="شؤون العاملين | "+name;
- return id;
-}
-function syncIdentityFromData(){
- const fromSettings=settingsIdentity();
- if(Object.keys(fromSettings).length){try{localStorage.setItem(IDENTITY_STORAGE_KEY,JSON.stringify({...localIdentity(),...fromSettings}))}catch(e){}}
- return applyIdentity();
-}
-function normalizeSaudiMobile(raw){
- const v=String(raw||"").replace(/[\s\-()]/g,"");
- if(!v)return"";
- const m=v.match(/^(?:\+?966|0)?(5\d{8})$/);
- return m?"+966"+m[1]:null;
-}
-function normalizePhone(raw){
- const v=String(raw||"").replace(/[\s\-()]/g,"");
- if(!v)return"";
- return /^\+?\d{7,15}$/.test(v)?v:null;
-}
-async function saveIdentitySettings(id){
- try{localStorage.setItem(IDENTITY_STORAGE_KEY,JSON.stringify(id))}catch(e){}
- applyIdentity();
- const rows=state.data.settings=state.data.settings||[];
- const descriptions={name:"اسم الشركة المعروض في النظام والطباعة والبروشور",slogan:"شعار الشركة النصي",logo:"رابط شعار الشركة",phone:"الهاتف الثابت للشركة",mobile:"جوال الشركة",whatsapp:"رقم واتساب إرسال الشركة - للإرسال مستقبلًا عند تفعيل WhatsApp Business API"};
- let backendError="";
- for(const [field,key] of Object.entries(IDENTITY_SETTING_KEYS)){
-  const value=String(id[field]||"");
-  if(field==="logo"&&value.startsWith("data:")&&value.length>35000)continue; // الشعار المرفوع الكبير يبقى في هذا المتصفح فقط
-  const old=rows.find(x=>x.key===key);
-  try{await saveRow("settings",{id:old?.id||uid("set"),key,value,effective_from:today(),description:descriptions[field]},false)}
-  catch(err){backendError=err.message;break}
- }
- return backendError;
-}
-
 function seedData(){
  const names=[["أحمد محمد الشمري","Ahmed Alshammari","سعودي","نعم","الإدارة","مدير شؤون عاملين",12000],["سارة خالد العتيبي","Sara Alotaibi","سعودية","نعم","المالية","محاسبة رواتب",9500],["محمد علي حسن","Mohamed Hassan","مصري","لا","التشغيل","مشرف تشغيل",7000],["راجيش كومار","Rajesh Kumar","هندي","لا","تقنية المعلومات","مهندس دعم",8500],["نورة عبدالله القحطاني","Noura Alqahtani","سعودية","نعم","الموارد البشرية","أخصائية موارد بشرية",9000],["عمر فاروق","Omar Farouk","أردني","لا","المبيعات","مندوب مبيعات",6500],["فاطمة الزهراء علي","Fatima Ali","سعودية","نعم","خدمة العملاء","ممثلة خدمة عملاء",6000],["جون سانتوس","John Santos","فلبيني","لا","الصيانة","فني صيانة",5200],["خالد سعيد الغامدي","Khaled Alghamdi","سعودي","نعم","التشغيل","مشرف وردية",8800],["ريم وليد الحربي","Reem Alharbi","سعودية","نعم","المالية","محاسبة",8200],["بلال أحمد خان","Bilal Khan","باكستاني","لا","المستودعات","أمين مستودع",4800],["هند سامي الدوسري","Hind Aldosari","سعودية","نعم","الموارد البشرية","منسقة تدريب",7600]];
- const employees=names.map((n,i)=>({id:"emp"+(i+1),employee_no:"E"+String(1001+i),name_ar:n[0],name_en:n[1],nationality:n[2],is_saudi:n[3],gender:["سارة","نورة","فاطمة","ريم","هند"].some(x=>n[0].startsWith(x))?"أنثى":"ذكر",birth_date:"199"+(i%10)+"-0"+((i%9)+1)+"-15",national_id:n[3]==="نعم"?"10******"+(10+i):"24******"+(10+i),passport_no:"P******"+(20+i),mobile:"05********",email:"employee"+(i+1)+"@example.com",branch:"الفرع الرئيسي",department:n[4],job:n[5],manager:"أحمد محمد الشمري",hire_date:addDays(today(),-365*(2+(i%6))-i*17),employment_status:"نشط",basic_salary:n[6],housing:Math.round(n[6]*.25),transport:800,other_allowances:300,iban_last4:String(1000+i*37).slice(-4),notes:"بيانات تجريبية وهمية",is_demo:"نعم"}));
+ const employees=names.map((n,i)=>({id:"emp"+(i+1),employee_no:"E"+String(1001+i),name_ar:n[0],name_en:n[1],nationality:n[2],is_saudi:n[3],gender:["سارة","نورة","فاطمة","ريم","هند"].some(x=>n[0].startsWith(x))?"أنثى":"ذكر",birth_date:"199"+(i%10)+"-0"+((i%9)+1)+"-15",national_id:n[3]==="نعم"?"10******"+(10+i):"24******"+(10+i),passport_no:"P******"+(20+i),mobile:"05********",email:"employee"+(i+1)+"@example.com",branch:"المدينة المنورة",department:n[4],job:n[5],manager:"أحمد محمد الشمري",hire_date:addDays(today(),-365*(2+(i%6))-i*17),employment_status:"نشط",basic_salary:n[6],housing:Math.round(n[6]*.25),transport:800,other_allowances:300,iban_last4:String(1000+i*37).slice(-4),notes:"بيانات تجريبية وهمية",is_demo:"نعم"}));
  const rel=(arr,fn)=>employees.map((e,i)=>({id:arr+(i+1),employee_id:e.id,...fn(e,i)}));
  const data={employees,
  dependents:rel("dep",(e,i)=>({name:"معال تجريبي "+(i+1),relation:i%2?"ابن":"زوجة",birth_date:"2018-05-10",id_no:"******",medical_eligible:"نعم",status:"نشط"})),
  contracts:rel("con",(e,i)=>({contract_type:i%3?"محدد المدة":"غير محدد المدة",start_date:e.hire_date,end_date:addDays(today(),[25,70,180,400][i%4]),probation_days:90,basic_salary:e.basic_salary,housing:e.housing,transport:e.transport,work_hours:"8 ساعات / 5 أيام",qiwa_contract_no:"QW-DEMO-"+(100+i),qiwa_status:i%5?"موثق":"بانتظار العامل",status:"نشط"})),
- iqamas:employees.filter(e=>e.is_saudi==="لا").map((e,i)=>({id:"iq"+i,employee_id:e.id,iqama_no:e.national_id,profession:e.job,issue_date:addDays(today(),-300),expiry_date:addDays(today(),[12,45,95,220,340][i%5]),sponsor:companyName(),status:"نشط"})),
+ iqamas:employees.filter(e=>e.is_saudi==="لا").map((e,i)=>({id:"iq"+i,employee_id:e.id,iqama_no:e.national_id,profession:e.job,issue_date:addDays(today(),-300),expiry_date:addDays(today(),[12,45,95,220,340][i%5]),sponsor:"مدارس أجيال الحديثة الأهلية في المدينة المنورة",status:"نشط"})),
  work_permits:employees.filter(e=>e.is_saudi==="لا").map((e,i)=>({id:"wp"+i,employee_id:e.id,permit_no:"WP-DEMO-"+i,issue_date:addDays(today(),-300),expiry_date:addDays(today(),[12,45,95,220,340][i%5]),fee:100,financial_compensation:9600,exemption:"",status:"نشط"})),
  passports:rel("pp",(e,i)=>({passport_no:e.passport_no,country:e.nationality,issue_date:addDays(today(),-900),expiry_date:addDays(today(),[80,500,900][i%3]),visa_type:e.is_saudi==="لا"?"عمل":"",visa_no:"",exit_return_deadline:"",status:"نشط"})),
  gov_tasks:rel("gov",(e,i)=>({task_type:e.is_saudi==="نعم"?["توثيق عقد","تأمين طبي","تحديث GOSI","توثيق عقد"][i%4]:["تجديد إقامة","رخصة عمل","تجديد إقامة","تأمين طبي"][i%4],platform:e.is_saudi==="نعم"?["قوى","التأمينات","التأمينات","قوى"][i%4]:["مقيم","قوى","مقيم","التأمينات"][i%4],due_date:addDays(today(),[5,18,40,75][i%4]),assignee:"سارة خالد العتيبي",cost_estimate:1000+i*100,actual_cost:"",reference_no:"REF-DEMO-"+i,status:i%3?"قيد الإجراء":"نشط",notes:""})),
@@ -171,7 +114,7 @@ function renderNav(){
  $("#userChip").innerHTML=`<b>${esc(state.user.display_name||state.user.username)}</b><br><span>${esc(state.user.username)} • ${esc(ROLE_LABELS[state.user.role]||state.user.role)}</span>`;
  $("#alertCount").textContent=allAlerts().length;
  $("#modeBadge").textContent=apiMode()?"نظام شؤون العاملين":"وضع تجريبي";
- applyIdentity();
+ $("#companyName").textContent=window.HR_CONFIG?.COMPANY_NAME||"مدارس أجيال الحديثة الأهلية في المدينة المنورة";
 }
 function valueHtml(moduleKey,field,row){
  let v=row[field.key];if(field.type==="employee")v=empName(v);
@@ -322,8 +265,8 @@ function parseCSV(text){
 }
 
 function downloadBlob(name,content,type){const blob=new Blob([content],{type}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
-function downloadBackup(){downloadBlob("hr-backup-"+today()+".json",JSON.stringify({company:companyName(),exported_at:new Date().toISOString(),data:state.data},null,2),"application/json;charset=utf-8");audit("نسخة احتياطية","الموظفون","","JSON قبل الحذف أو الاستيراد");toast("تم تنزيل النسخة الاحتياطية")}
-function downloadEmployeeTemplate(){const fields=MODULES.employees.fields;downloadBlob("قالب-استيراد-الموظفين.csv","\ufeff"+fields.map(f=>f.label).join(",")+"\n"+fields.map(f=>f.key==="branch"?"الفرع الرئيسي":f.key==="employment_status"?"نشط":"").join(","),"text/csv;charset=utf-8");toast("تم تنزيل قالب الاستيراد")}
+function downloadBackup(){downloadBlob("hr-backup-"+today()+".json",JSON.stringify({company:window.HR_CONFIG?.COMPANY_NAME,exported_at:new Date().toISOString(),data:state.data},null,2),"application/json;charset=utf-8");audit("نسخة احتياطية","الموظفون","","JSON قبل الحذف أو الاستيراد");toast("تم تنزيل النسخة الاحتياطية")}
+function downloadEmployeeTemplate(){const fields=MODULES.employees.fields;downloadBlob("قالب-استيراد-الموظفين.csv","\ufeff"+fields.map(f=>f.label).join(",")+"\n"+fields.map(f=>f.key==="branch"?"المدينة المنورة":f.key==="employment_status"?"نشط":"").join(","),"text/csv;charset=utf-8");toast("تم تنزيل قالب الاستيراد")}
 function isDemoEmployee(e){return e.is_demo==="نعم"||e.is_demo===true||/^emp\d+$/.test(String(e.id||""))||String(e.notes||"").includes("بيانات تجريبية")}
 async function bulkDeleteEmployees(demoOnly){
  if(state.user?.role!=="admin"){toast("الحذف الجماعي للمدير فقط");return}
@@ -383,7 +326,7 @@ function openEmployeeImport(rows,fileName){
   if(!mapping.some(x=>x[1]==="name_ar")){toast("لازم مطابقة عمود الاسم بالعربية");return}
   let ok=0,skip=0,err=0;const dup=$("#dupMode").value;
   for(const r of rows){
-   const obj={branch:"الفرع الرئيسي",employment_status:"نشط",is_demo:"لا"};
+   const obj={branch:"المدينة المنورة",employment_status:"نشط",is_demo:"لا"};
    mapping.forEach(([h,k])=>{let v=r[h];const f=fields.find(x=>x.key===k);if(f?.type==="date")v=excelDate(v);if(f&&(f.type==="money"||f.type==="number"))v=Number(String(v??"").replace(/[^0-9.\-]/g,"")||0);obj[k]=typeof v==="string"?v.trim():v});
    if(!obj.name_ar){skip++;continue}
    if(!obj.is_saudi)obj.is_saudi=/سعود/.test(obj.nationality||"")?"نعم":"لا";
@@ -425,23 +368,8 @@ function permSummary(u){if(u.role==="admin")return "كل الأقسام: عرض 
 function renderUsers(){
  if(state.user.role!=="admin"){$("#content").innerHTML=`<div class="card empty">قسم مديري النظام والصلاحيات للمدير فقط.</div>`;return}
  const rows=filteredRows("users"),audits=(state.data.audit||[]).slice(0,12);
- const identity=currentIdentity();
- $("#content").innerHTML=`<div class="card identity-card" style="margin-bottom:1rem"><h3>🏢 إعدادات الشركة والهوية</h3>
- <p class="muted">هذه الإعدادات تجعل النسخة صالحة لأي شركة: تنعكس على صفحة الدخول والقائمة والطباعة والبروشور ورسائل واتساب. تُحفظ في إعدادات الخادم وفي هذا المتصفح لتظهر قبل تسجيل الدخول.</p>
- <div class="identity-layout">
-  <div class="identity-preview"><div class="school-logo identity-logo"><span class="school-logo-img" role="img" aria-label="شعار الشركة"></span></div><b data-company-name>${esc(identity.name)}</b><span data-company-slogan>${esc(identity.slogan)}</span><span class="muted" data-company-contact>${esc(identityContactText(identity))}</span></div>
-  <div class="form-grid">
-   <label>اسم الشركة<input id="identityName" required value="${esc(identity.name)}" placeholder="اسم الشركة"></label>
-   <label>الشعار النصي<input id="identitySlogan" value="${esc(identity.slogan)}" placeholder="شعار الشركة"></label>
-   <label>رابط الشعار (صورة)<input id="identityLogo" dir="ltr" value="${esc(identity.logo&&!identity.logo.startsWith("data:")?identity.logo:"")}" placeholder="https://…/logo.png"></label>
-   <label>أو ارفع شعارًا من جهازك<input id="identityLogoFile" type="file" accept="image/*"></label>
-   <label>الهاتف الثابت<input id="identityPhone" dir="ltr" inputmode="tel" value="${esc(identity.phone)}" placeholder="011xxxxxxx"></label>
-   <label>جوال الشركة<input id="identityMobile" dir="ltr" inputmode="tel" value="${esc(identity.mobile)}" placeholder="05xxxxxxxx"></label>
-   <label>رقم واتساب الشركة<input id="waSenderNumber" dir="ltr" inputmode="tel" value="${esc(identity.whatsapp)}" placeholder="05xxxxxxxx"></label>
-  </div>
- </div>
- <div class="form-actions"><button class="btn primary" id="saveIdentity">حفظ إعدادات الشركة</button><button class="btn" id="resetIdentity" type="button">استعادة القيم العامة</button><a class="btn" href="brochure.html" target="_blank" rel="noopener">📄 معاينة البروشور</a></div>
- <p class="muted">رقم واتساب هنا هو نفسه رقم إرسال الشركة الذي تتحقق منه خدمات واتساب؛ بدونه تبقى الخدمات متوقفة. الإرسال الفعلي حاليًا يدوي عبر روابط واتساب، والإرسال التلقائي يحتاج تفعيل WhatsApp Business API. الشعار المرفوع كملف يُصغّر ويُحفظ في هذا المتصفح، ولظهوره على كل الأجهزة ضع رابط صورة مستضافة.</p></div><div class="toolbar"><input class="search" id="searchInput" placeholder="بحث باسم المستخدم أو الاسم أو الدور…" value="${esc(state.search)}"><div class="spacer"></div><button class="btn" id="exportBtn">تصدير CSV</button><button class="btn primary" id="addUserBtn">＋ إضافة مستخدم</button></div>
+ const waSender=(state.data.settings||[]).find(x=>x.key==="whatsapp_sender_number")?.value||"";
+ $("#content").innerHTML=`<div class="card" style="margin-bottom:1rem"><h3>🏢 إعدادات الشركة</h3><div class="form-grid"><label>رقم واتساب الإرسال (للإرسال مستقبلًا)<input id="waSenderNumber" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(waSender)}"></label><div><button class="btn primary" id="saveWaSender" style="margin-top:1.35rem">حفظ الرقم</button></div></div><p class="muted">يُحفظ الرقم فقط الآن بصيغة سعودية صحيحة، ولا يوجد أي إرسال واتساب حاليًا. يُستخدم مستقبلًا عند تفعيل WhatsApp Business API.</p></div><div class="toolbar"><input class="search" id="searchInput" placeholder="بحث باسم المستخدم أو الاسم أو الدور…" value="${esc(state.search)}"><div class="spacer"></div><button class="btn" id="exportBtn">تصدير CSV</button><button class="btn primary" id="addUserBtn">＋ إضافة مستخدم</button></div>
  <div class="grid kpi">${[["🔐","كل المستخدمين",(state.data.users||[]).length],["👑","مديرو نظام نشطون",(state.data.users||[]).filter(u=>u.role==="admin"&&u.status==="نشط").length],["✅","نشطون",(state.data.users||[]).filter(u=>u.status==="نشط").length],["⛔","موقوفون",(state.data.users||[]).filter(u=>u.status!=="نشط").length]].map(x=>`<div class="card kpi-card"><div class="icon">${x[0]}</div><b>${x[2]}</b><span>${x[1]}</span></div>`).join("")}</div>
  <div class="card" style="margin-top:1rem"><div class="toolbar"><b>${rows.length} مستخدم</b><span class="muted">الأدوار: مدير نظام، شؤون عاملين، رواتب، مدير قسم، مشاهد — والصلاحيات التفصيلية لكل قسم عرض/تعديل/منع، مع نطاق فرع وقسم.</span></div>
  ${rows.length?`<div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>الاسم</th><th>الدور</th><th>النطاق</th><th>الصلاحيات</th><th>آخر دخول</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
@@ -453,38 +381,7 @@ function renderUsers(){
  const s=$("#searchInput");s.oninput=e=>{state.search=e.target.value;const pos=e.target.selectionStart;renderUsers();const n=$("#searchInput");n.focus();n.setSelectionRange(pos,pos)};
  $("#exportBtn").onclick=()=>exportCSV("users",rows.map(u=>({...u,role:ROLE_LABELS[u.role]||u.role,permissions:permSummary(u)})));
  $("#addUserBtn").onclick=()=>openUserForm(null);
- let uploadedLogo=identity.logo&&identity.logo.startsWith("data:")?identity.logo:"";
- $("#identityLogoFile").onchange=e=>{
-  const file=e.target.files[0];if(!file)return;
-  if(!file.type.startsWith("image/")){toast("اختر ملف صورة للشعار");return}
-  const img=new Image(),url=URL.createObjectURL(file);
-  img.onload=()=>{try{const max=512,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);uploadedLogo=canvas.toDataURL("image/png");$("#identityLogo").value="";toast("تم تجهيز الشعار، اضغط حفظ إعدادات الشركة")}catch(err){toast("تعذر قراءة صورة الشعار")}URL.revokeObjectURL(url)};
-  img.onerror=()=>{toast("تعذر قراءة صورة الشعار");URL.revokeObjectURL(url)};
-  img.src=url;
- };
- $("#saveIdentity").onclick=async()=>{
-  const name=$("#identityName").value.trim();
-  if(!name){toast("اكتب اسم الشركة");return}
-  const mobile=normalizeSaudiMobile($("#identityMobile").value);
-  if(mobile===null){toast("اكتب جوال شركة سعودي صحيح بصيغة 05xxxxxxxx أو اتركه فارغًا");return}
-  const whatsapp=normalizeSaudiMobile($("#waSenderNumber").value);
-  if(whatsapp===null){toast("اكتب رقم واتساب سعودي صحيح بصيغة 05xxxxxxxx أو اتركه فارغًا");return}
-  const phone=normalizePhone($("#identityPhone").value);
-  if(phone===null){toast("اكتب هاتفًا ثابتًا صحيحًا بالأرقام أو اتركه فارغًا");return}
-  const logo=$("#identityLogo").value.trim()||uploadedLogo;
-  if(logo&&!/^(https:\/\/|data:image\/|assets\/|\.\/)/.test(logo)){toast("رابط الشعار يجب أن يبدأ بـ https:// أو يكون ملفًا مرفوعًا");return}
-  const id={name,slogan:$("#identitySlogan").value.trim(),logo,phone,mobile,whatsapp};
-  const backendError=await saveIdentitySettings(id);
-  if(backendError)toast("حُفظت الهوية في هذا المتصفح، لكن تعذر حفظها في الخادم: "+backendError);
-  else toast("تم حفظ إعدادات الشركة وانعكست على الواجهة والطباعة والبروشور");
-  render();
- };
- $("#resetIdentity").onclick=async()=>{
-  if(!confirm("استعادة اسم وشعار وهواتف عامة؟ سيُمسح رقم واتساب الشركة وتتوقف خدمات واتساب حتى إدخاله من جديد."))return;
-  const backendError=await saveIdentitySettings(configIdentity());
-  toast(backendError?"استُعيدت القيم العامة في هذا المتصفح، لكن تعذر حفظها في الخادم: "+backendError:"تمت استعادة القيم العامة");
-  render();
- };
+ $("#saveWaSender").onclick=async()=>{const raw=$("#waSenderNumber").value.replace(/[\s\-()]/g,"");const m=raw.match(/^(?:\+?966|0)?(5\d{8})$/);if(!m){toast("اكتب رقم جوال سعودي صحيح بصيغة 05xxxxxxxx");return}const value="+966"+m[1];const old=(state.data.settings||[]).find(x=>x.key==="whatsapp_sender_number");try{await saveRow("settings",{id:old?.id||uid("set"),key:"whatsapp_sender_number",value,effective_from:today(),description:"رقم واتساب إرسال الشركة - للإرسال مستقبلًا عند تفعيل WhatsApp Business API"},false);toast("تم حفظ رقم واتساب الإرسال "+value);render()}catch(err){toast(err.message)}};
  $$("[data-user-edit]").forEach(b=>b.onclick=()=>openUserForm((state.data.users||[]).find(u=>u.id===b.dataset.userEdit)));
  $$("[data-user-reset]").forEach(b=>b.onclick=()=>resetUserPassword((state.data.users||[]).find(u=>u.id===b.dataset.userReset)));
  $$("[data-user-toggle]").forEach(b=>b.onclick=()=>toggleUser((state.data.users||[]).find(u=>u.id===b.dataset.userToggle)));
@@ -565,7 +462,7 @@ function waLink(mobile,message){const d=waDigits(mobile);return d?"https://wa.me
 let waItems=[];
 function waItem(template,emp,message){const e=typeof emp==="object"?emp:(state.data.employees||[]).find(x=>x.id===emp);return{template,employee_id:e?.id||"",recipient_name:e?.name_ar||"",mobile:e?.mobile||"",message}}
 function buildWaItems(){
- const items=[],company=companyName();
+ const items=[],company=window.HR_CONFIG?.COMPANY_NAME||"مدارس أجيال الحديثة الأهلية في المدينة المنورة";
  computedAlerts().slice(0,40).forEach(a=>{const e=(state.data.employees||[]).find(x=>x.id===a.employee_id);if(e)items.push(waItem("تنبيه انتهاء: "+a.alert_type,e,`السلام عليكم ${e.name_ar}،\nنود تذكيركم من ${company} بأن ${a.title} بتاريخ ${fmtDate(a.due_date)}.\nيرجى مراجعة شؤون العاملين لاستكمال التجديد أو المستندات المطلوبة.\nشكرًا لكم.`))});
  (state.data.leaves||[]).filter(l=>l.status==="قيد الإجراء"||l.manager_status==="قيد الإجراء"||l.hr_status==="قيد الإجراء").slice(0,20).forEach(l=>{const e=(state.data.employees||[]).find(x=>x.id===l.employee_id);if(e)items.push(waItem("اعتماد إجازة",e,`السلام عليكم ${e.name_ar}،\nطلب إجازتكم (${l.leave_type}) من ${fmtDate(l.start_date)} إلى ${fmtDate(l.end_date)} ما زال قيد الاعتماد لدى المدير وشؤون العاملين في ${company}.\nسنعلمكم فور صدور القرار.`))});
  const periods=[...new Set((state.data.payroll||[]).map(r=>r.period).filter(Boolean))].sort().reverse(),latest=periods[0];
@@ -619,7 +516,7 @@ function renderWhatsApp(){
   $("#waBulkOut").innerHTML=`<div class="wa-bulk"><b>روابط فردية للمحدد (${sel.length}) — افتح كل رابط على حدة:</b>${sel.map(i=>{const it=waItems[i],link=waLink(it.mobile,msgOf(i));return link?`<a class="btn small" href="${link}" target="_blank" rel="noopener">واتساب ${esc(it.recipient_name)}</a>`:`<span class="badge red">${esc(it.recipient_name)}: لا رقم صالح</span>`}).join("")}</div>`;
   toast("تم نسخ "+sel.length+" رابط فردي")};
  const docRefresh=()=>{const e=emps.find(x=>x.id===$("#waDocEmp").value),doc=$("#waDocType").value;if(!e)return;
-  $("#waDocMsg").value=`السلام عليكم ${e.name_ar}،\nيرجى تزويد شؤون العاملين في ${companyName()} بـ: ${doc}.\nيمكنكم الرد على هذه الرسالة بالمستند، وسيُحفظ في ملفكم.\nشكرًا لكم.`;
+  $("#waDocMsg").value=`السلام عليكم ${e.name_ar}،\nيرجى تزويد شؤون العاملين في ${window.HR_CONFIG?.COMPANY_NAME||"الشركة"} بـ: ${doc}.\nيمكنكم الرد على هذه الرسالة بالمستند، وسيُحفظ في ملفكم.\nشكرًا لكم.`;
   const link=waLink(e.mobile,$("#waDocMsg").value),a=$("#waDocOpen");a.href=link||"#";a.classList.toggle("disabled",!link);a.textContent=link?"فتح واتساب":"لا يوجد جوال صالح للعامل"};
  $("#waDocEmp").onchange=docRefresh;$("#waDocType").onchange=docRefresh;$("#waDocMsg").oninput=()=>{const e=emps.find(x=>x.id===$("#waDocEmp").value);$("#waDocOpen").href=waLink(e?.mobile,$("#waDocMsg").value)||"#"};docRefresh();
  $("#waDocCopy").onclick=async()=>{await navigator.clipboard.writeText($("#waDocMsg").value);toast("تم نسخ طلب المستند")};
@@ -636,21 +533,21 @@ async function logWhatsApp(it){
 }
 function renderAbout(){
  $("#content").innerHTML=`<div class="grid two about-grid">
-  <section class="card about-card"><div class="about-icon">💡</div><h3>فكرة وإشراف</h3><p class="about-name">السعيد محمد عبدالعزيز البيلي</p><p class="muted">مشرف القدرات والتحصيل الدراسي.</p></section>
+  <section class="card about-card"><div class="about-icon">💡</div><h3>فكرة وإشراف</h3><p class="about-name">السعيد محمد عبدالعزيز البيلي</p><p class="muted">مشرف القدرات والتحصيل الدراسي بمدارس أجيال الحديثة الأهلية في المدينة المنورة.</p></section>
   <section class="card about-card"><div class="about-icon">💻</div><h3>تصميم وبرمجة</h3><p class="about-name">المهندسة فاتن السعيد البيلي</p><p class="about-name-en" dir="ltr">Eng. Faten Elsaid Elbeyaly</p><p class="muted">مهندسة برمجيات Flutter.</p></section>
  </div>
- <section class="card about-system"><h3>نظام شؤون العاملين</h3><p>نظام ويب لـ${esc(companyName())} لإدارة ملفات العاملين والعقود والإقامات والتأمينات والحضور والإجازات والرواتب والتقارير بصلاحيات وسجل تدقيق.</p><p><a class="btn" href="brochure.html" target="_blank" rel="noopener">📄 فتح البروشور التعريفي</a></p></section>`;
+ <section class="card about-system"><h3>نظام شؤون العاملين</h3><p>نظام ويب لمدارس أجيال الحديثة الأهلية في المدينة المنورة — «صناعة التميز» — لإدارة ملفات العاملين والعقود والإقامات والتأمينات والحضور والإجازات والرواتب والتقارير بصلاحيات وسجل تدقيق.</p></section>`;
 }
 function render(){
  if(!canModule(state.module))state.module="dashboard";
- renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;document.title=m.title+" | شؤون العاملين | "+companyName();$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+ renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;document.title=m.title+" | شؤون العاملين | مدارس أجيال الحديثة الأهلية";$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
  $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":state.module==="about"?"فكرة وإشراف وتصميم وبرمجة النظام":state.module==="users"?"إضافة المستخدمين والأدوار والصلاحيات التفصيلية ونطاق الفرع والقسم":state.module==="whatsapp"?"قوالب جاهزة وروابط واتساب للعاملين مع سجل إرسال يدوي":"بحث وإضافة وتعديل وتصدير وطباعة";
  if(state.module==="dashboard")renderDashboard();else if(state.module==="reports")renderReports();else if(state.module==="about")renderAbout();else if(state.module==="users")renderUsers();else if(state.module==="whatsapp")renderWhatsApp();else renderList(state.module);
 }
 async function enterApp(user,data){
  state.user=user;if(data)state.data=data;
  $("#loginView").classList.add("hidden");$("#appView").classList.remove("hidden");
- $("#demoBox").classList.toggle("hidden",apiMode());syncIdentityFromData();render();
+ $("#demoBox").classList.toggle("hidden",apiMode());render();
 }
 $("#loginForm").onsubmit=async e=>{
  e.preventDefault();$("#loginError").textContent="";
@@ -668,6 +565,5 @@ $("#drawerClose").onclick=()=>$("#drawer").classList.add("hidden");$("#drawer").
 $("#printBtn").onclick=()=>{const m=MODULES[state.module];$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});window.print()};
 $("#alertsBtn").onclick=()=>{state.module="alerts";render()};
 $("#importFile").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
-applyIdentity();
 if(demoMode()){$("#demoBox").innerHTML="<b>وضع تجريبي ببيانات وهمية</b><span>admin / hr / payroll / manager / viewer — كلمة المرور: demo123</span>"}else if(!apiMode()){$("#demoBox").innerHTML="<b>النظام غير مربوط بالخادم</b><span>راجع مدير النظام قبل تسجيل الدخول.</span>"}
 })();
