@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>بروشور نظام شؤون العاملين | اسم الشركة</title>
+<title>بروشور نظام شؤون العاملين | مدارس أجيال الحديثة الأهلية</title>
 <meta name="description" content="بروشور تعريفي بنظام شؤون العاملين: ملفات وعقود وإقامات وتأمينات وحضور وإجازات ورواتب وحماية أجور وخدمات واتساب وتقارير، بهوية قابلة للتخصيص لأي شركة.">
 <style>
 :root{--brown:#4b2a17;--brown2:#6b4128;--orange:#e5862f;--yellow:#f0c13a;--bg:#f4ede1;--card:#fffdf9;--ink:#2b1d14;--muted:#7a6857;--line:#e6dccb}
@@ -62,12 +62,12 @@ footer b{color:#fff}
   </div>
 
   <header class="hero">
-    <div class="logo"><img id="companyLogo" alt="شعار الشركة"></div>
+    <div class="logo"><img id="companyLogo" alt="شعار مدارس أجيال الحديثة الأهلية"></div>
     <div>
       <p class="eyebrow">نظام شؤون العاملين — النسخة المفتوحة لأي شركة</p>
       <h1>كل ما يخص العامل… قبل أن ينتهي أو يُنسى</h1>
-      <p class="company" data-company-name>اسم الشركة</p>
-      <p class="slogan" data-company-slogan>شعار الشركة</p>
+      <p class="company" data-company-name>مدارس أجيال الحديثة الأهلية</p>
+      <p class="slogan" data-company-slogan>صناعة التميز</p>
       <p>نظام ويب عربي لإدارة ملفات العاملين والعقود والإقامات والتأمينات والحضور والإجازات والرواتب وحماية الأجور والتقارير، بصلاحيات دقيقة وسجل تدقيق، وبهوية شركة قابلة للتخصيص بالكامل.</p>
       <div class="contact" id="contactBox"></div>
     </div>
@@ -94,7 +94,7 @@ footer b{color:#fff}
     <p class="lead">لا حاجة لتعديل الكود عند تغيير الشركة. من قسم «مديرو النظام والصلاحيات» ← «إعدادات الشركة» يضبط مدير النظام:</p>
     <div class="steps">
       <div class="step"><b>١</b><h3>الاسم والشعار النصي</h3><p>يظهران في الدخول والقائمة والتذييل والطباعة وهذا البروشور ورسائل واتساب.</p></div>
-      <div class="step"><b>٢</b><h3>شعار الشركة</h3><p>برابط صورة مستضافة أو رفع ملف من الجهاز، مع معاينة فورية قبل الحفظ.</p></div>
+      <div class="step"><b>٢</b><h3>شعار المدرسة</h3><p>برابط صورة مستضافة أو رفع ملف من الجهاز، مع معاينة فورية قبل الحفظ.</p></div>
       <div class="step"><b>٣</b><h3>الهاتف والجوال والواتساب</h3><p>هاتف ثابت وجوال شركة ورقم واتساب، مع التحقق من صيغة أرقام الجوال والواتساب السعودية.</p></div>
       <div class="step"><b>٤</b><h3>حفظ ومزامنة</h3><p>تُحفظ الإعدادات في خادم الشركة وفي المتصفح، لتظهر حتى على صفحة تسجيل الدخول.</p></div>
     </div>
@@ -129,10 +129,10 @@ footer b{color:#fff}
   </section>
 
   <footer>
-    <div class="logo"><img id="companyLogoFooter" alt="شعار الشركة"></div>
+    <div class="logo"><img id="companyLogoFooter" alt="شعار مدارس أجيال الحديثة الأهلية"></div>
     <div>
-      <b data-company-name>اسم الشركة</b>
-      <div data-company-slogan>شعار الشركة</div>
+      <b data-company-name>مدارس أجيال الحديثة الأهلية</b>
+      <div data-company-slogan>صناعة التميز</div>
       <div id="contactFooter"></div>
       <div class="credits">فكرة وإشراف: السعيد محمد عبدالعزيز البيلي · تصميم وبرمجة: المهندسة فاتن السعيد البيلي · <bdi dir="ltr">Eng. Faten Elsaid Elbeyaly</bdi></div>
     </div>
@@ -142,14 +142,14 @@ footer b{color:#fff}
 (function(){
   "use strict";
   var genericLogo="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect width="240" height="240" rx="44" fill="#4b2a17"/><circle cx="92" cy="96" r="30" fill="#f0c13a"/><circle cx="152" cy="96" r="30" fill="#e5862f"/><path d="M42 196c12-34 38-50 68-50s56 16 68 50z" fill="#fff7e8"/><rect x="34" y="196" width="172" height="10" rx="5" fill="#f0c13a"/></svg>');
-  var identity={name:"اسم الشركة",slogan:"شعار الشركة",logo:"",phone:"",mobile:"",whatsapp:""};
+  var identity={name:"مدارس أجيال الحديثة الأهلية",slogan:"صناعة التميز",logo:"",phone:"",mobile:"",whatsapp:""};
   try{var saved=JSON.parse(localStorage.getItem("hr_identity_v1")||"null");if(saved&&typeof saved==="object")identity=Object.assign(identity,saved);}catch(e){}
-  document.querySelectorAll("[data-company-name]").forEach(function(el){el.textContent=identity.name||"اسم الشركة";});
+  document.querySelectorAll("[data-company-name]").forEach(function(el){el.textContent=identity.name||"مدارس أجيال الحديثة الأهلية";});
   document.querySelectorAll("[data-company-slogan]").forEach(function(el){el.textContent=identity.slogan||"";el.hidden=!identity.slogan;});
   var logo=identity.logo||genericLogo;
   document.getElementById("companyLogo").src=logo;
   document.getElementById("companyLogoFooter").src=logo;
-  document.title="بروشور نظام شؤون العاملين | "+(identity.name||"اسم الشركة");
+  document.title="بروشور نظام شؤون العاملين | "+(identity.name||"مدارس أجيال الحديثة الأهلية");
   var parts=[];
   if(identity.phone)parts.push("الهاتف: "+identity.phone);
   if(identity.mobile)parts.push("الجوال: "+identity.mobile);

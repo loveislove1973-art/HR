@@ -7,8 +7,8 @@
 // قبل إدخال أي بيانات حقيقية، ولا تستخدم خادم شركة أخرى.
 window.HR_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbzHy4zFA1k07ZOF8r5btMQOpKL-Uz-znfDaCPsR_kn1_Vg9nHNaMNr5eO8ZIahpS0iZ/exec",
-  COMPANY_NAME: "اسم الشركة",
-  COMPANY_SLOGAN: "شعار الشركة",
+  COMPANY_NAME: "مدارس أجيال الحديثة الأهلية",
+  COMPANY_SLOGAN: "صناعة التميز",
   COMPANY_LOGO_URL: "",
   COMPANY_PHONE: "",
   COMPANY_MOBILE: "",
