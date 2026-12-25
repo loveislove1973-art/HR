@@ -124,3 +124,12 @@ tr:hover td{background:#fff8ef}
 :focus-visible{outline:3px solid #7a3b12;outline-offset:2px}
 .btn.primary{background:linear-gradient(135deg,#9a4a12,var(--brown2))}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* هوية فاتن للحلول البرمجية */
+.vendor-brand{display:flex;align-items:center;gap:.75rem;text-align:start}
+.vendor-brand img{width:52px;height:52px;object-fit:contain;flex:0 0 auto}
+.vendor-brand b{display:block;font-size:1.05rem;color:var(--brown,#0b2a4a)}
+.vendor-brand small{display:block;color:var(--brown2,#52677d);font-weight:800;unicode-bidi:isolate}
+.vendor-line{font-weight:900}
+@media(max-width:520px){.vendor-brand img{width:44px;height:44px}}
+@media print{.vendor-brand img{width:40px;height:40px}}
