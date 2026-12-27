@@ -605,12 +605,14 @@ async function enterApp(user,data){
 }
 $("#loginForm").onsubmit=async e=>{
  e.preventDefault();$("#loginError").textContent="";
- const username=$("#loginUser").value.trim(),password=$("#loginPass").value;
+ const username=$("#loginUser").value.trim(),password=$("#loginPass").value,btn=$("#loginForm button[type=submit], #loginForm button"),oldText=btn?btn.textContent:"";
+ if(btn){btn.disabled=true;btn.textContent="جارٍ تسجيل الدخول…"}
  try{
-  if(apiMode()){const out=await api("login",{username,password});state.token=out.token;sessionStorage.setItem("hr_token",out.token);const boot=await api("bootstrap");await enterApp(out.user,boot.data)}
+  if(apiMode()){const out=await api("login",{username,password});state.token=out.token;sessionStorage.setItem("hr_token",out.token);const data=out.data||(await api("bootstrap")).data;await enterApp(out.user,data)}
   else if(demoMode()){const data=loadDemo(),user=(data.users||[]).find(u=>u.username===username&&u.status==="نشط");if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
   else throw new Error("النظام غير مربوط بالخادم، راجع مدير النظام")
  }catch(err){$("#loginError").textContent=err.message}
+ finally{if(btn){btn.disabled=false;btn.textContent=oldText}}
 };
 $("#logoutBtn").onclick=async()=>{try{if(apiMode())await api("logout")}catch(e){}state.token="";sessionStorage.removeItem("hr_token");location.reload()};
 $("#menuBtn").onclick=()=>{const open=$("#sidebar").classList.toggle("open");$("#menuBtn").setAttribute("aria-expanded",String(open))};document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("#drawer").classList.add("hidden");$("#sidebar").classList.remove("open");$("#menuBtn").setAttribute("aria-expanded","false")}});
