@@ -665,8 +665,7 @@ $("#loginForm").onsubmit=async e=>{
  if(btn){btn.disabled=true;btn.textContent="جارٍ تسجيل الدخول…"}
  try{
   if(apiMode()){const out=await api("login",{username,password});state.token=out.token;localStorage.setItem("hr_token",out.token);localStorage.setItem("hr_user",JSON.stringify(out.user));const data=out.data||(await api("bootstrap")).data;await enterApp(out.user,data)}
-  else if(apiMode()&&state.token){(async()=>{try{const boot=await api("bootstrap");const saved=JSON.parse(localStorage.getItem("hr_user")||"null");const user=boot.user||saved;if(user)await enterApp(user,boot.data);else throw new Error("session")}catch(e){state.token="";localStorage.removeItem("hr_token");localStorage.removeItem("hr_user")}})()}
-if(demoMode()){const data=loadDemo(),normId=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9a-zA-Z_.-]/g,"").replace(/^(?:\+?966|00966)/,"0"),user=(data.users||[]).find(u=>{if(u.status!=="نشط")return false;const emp=(data.employees||[]).find(e=>e.id===u.employee_id)||{};return [u.username,emp.national_id,emp.mobile].some(v=>v&&(String(v).toLowerCase()===username.toLowerCase()||normId(v)===normId(username)))});if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
+  else if(demoMode()){const data=loadDemo(),normId=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9a-zA-Z_.-]/g,"").replace(/^(?:\+?966|00966)/,"0"),user=(data.users||[]).find(u=>{if(u.status!=="نشط")return false;const emp=(data.employees||[]).find(e=>e.id===u.employee_id)||{};return [u.username,emp.national_id,emp.mobile].some(v=>v&&(String(v).toLowerCase()===username.toLowerCase()||normId(v)===normId(username)))});if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
   else throw new Error("النظام غير مربوط بالخادم، راجع مدير النظام")
  }catch(err){$("#loginError").textContent=err.message}
  finally{if(btn){btn.disabled=false;btn.textContent=oldText}}
@@ -679,4 +678,7 @@ $("#printBtn").onclick=()=>{const m=MODULES[state.module];$("#printTitle").textC
 $("#alertsBtn").onclick=()=>{state.module="alerts";render()};
 $("#importFile").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
 if(demoMode()){$("#demoBox").innerHTML="<b>وضع تجريبي ببيانات وهمية</b><span>admin / hr / payroll / manager / viewer — كلمة المرور: demo123</span>"}else if(!apiMode()){$("#demoBox").innerHTML="<b>النظام غير مربوط بالخادم</b><span>راجع مدير النظام قبل تسجيل الدخول.</span>"}
+
+// استعادة الجلسة عند فتح/تنشيط الصفحة
+(async()=>{if(!apiMode()||!state.token)return;try{const boot=await api("bootstrap");const saved=JSON.parse(localStorage.getItem("hr_user")||"null");const user=boot.user||saved;if(!user)throw new Error("session");localStorage.setItem("hr_user",JSON.stringify(user));await enterApp(user,boot.data)}catch(e){state.token="";localStorage.removeItem("hr_token");localStorage.removeItem("hr_user");sessionStorage.removeItem("hr_token")}})();
 })();
