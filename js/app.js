@@ -609,7 +609,7 @@ $("#loginForm").onsubmit=async e=>{
  if(btn){btn.disabled=true;btn.textContent="جارٍ تسجيل الدخول…"}
  try{
   if(apiMode()){const out=await api("login",{username,password});state.token=out.token;sessionStorage.setItem("hr_token",out.token);const data=out.data||(await api("bootstrap")).data;await enterApp(out.user,data)}
-  else if(demoMode()){const data=loadDemo(),user=(data.users||[]).find(u=>u.username===username&&u.status==="نشط");if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
+  else if(demoMode()){const data=loadDemo(),normId=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9a-zA-Z_.-]/g,"").replace(/^(?:\+?966|00966)/,"0"),user=(data.users||[]).find(u=>{if(u.status!=="نشط")return false;const emp=(data.employees||[]).find(e=>e.id===u.employee_id)||{};return [u.username,emp.national_id,emp.mobile].some(v=>v&&(String(v).toLowerCase()===username.toLowerCase()||normId(v)===normId(username)))});if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
   else throw new Error("النظام غير مربوط بالخادم، راجع مدير النظام")
  }catch(err){$("#loginError").textContent=err.message}
  finally{if(btn){btn.disabled=false;btn.textContent=oldText}}
