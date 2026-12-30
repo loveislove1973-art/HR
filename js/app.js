@@ -256,7 +256,7 @@ async function openDuplicateEmployees(){
  $("#modalBody").innerHTML=groups.length?`<p class="muted">وجدنا ${groups.length} مجموعة مكررة. الدمج يُبقي على السجل الأكمل، ويملأ بياناته الناقصة من النسخ، وينقل السجلات المرتبطة إليه، ثم يحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق. يُفضّل تنزيل نسخة احتياطية أولًا.</p>`+groups.map((g,gi)=>`<div class="card" style="margin-bottom:1rem"><div class="toolbar"><b>مجموعة ${gi+1}: ${g.employees.length} نسخ</b><span class="badge red">سبب التكرار: ${esc(g.reasons.join(" + "))}</span><div class="spacer"></div><button class="btn danger" data-merge-dup="${gi}">دمج والإبقاء على الأكمل</button></div><div class="table-wrap"><table><thead><tr><th>يبقى؟</th><th>الرقم الوظيفي</th><th>الاسم</th><th>الهوية</th><th>الجوال</th><th>القسم</th><th>اكتمال البيانات</th></tr></thead><tbody>${g.employees.map(e=>`<tr><td>${e.id===g.keeper_id?'<span class="badge gold">الأكمل — يبقى</span>':'<span class="badge red">تُدمج وتُحذف ناعمًا</span>'}</td><td>${esc(e.employee_no||"—")}</td><td>${esc(e.name_ar||"—")}</td><td dir="ltr">${esc(e.national_id||"—")}</td><td dir="ltr">${esc(e.mobile||"—")}</td><td>${esc(e.department||"—")}</td><td>${e.completeness} حقل</td></tr>`).join("")}</tbody></table></div></div>`).join(""):`<div class="empty">لا يوجد موظفون مكررون بالرقم الوظيفي أو الهوية أو الجوال ✅</div>`;
  $("#modal").classList.remove("hidden");
  $$("[data-merge-dup]").forEach(b=>b.onclick=async()=>{const g=groups[Number(b.dataset.mergeDup)];if(!confirm("دمج "+g.employees.length+" نسخ والإبقاء على الأكمل؟\nالسجلات المرتبطة ستُنقل إليه والنسخ تُحذف حذفًا ناعمًا."))return;try{
-   if(apiMode()){const r=await api("mergeDuplicateEmployees",{ids:g.ids});toast("تم الدمج: أُبقي على سجل واحد وحُذفت "+r.merged+" نسخة ونُقل "+r.moved_records+" سجل مرتبط");const data=await api("bootstrap",{});state.data=data}
+   if(apiMode()){const r=await api("mergeDuplicateEmployees",{ids:g.ids});toast("تم الدمج: أُبقي على سجل واحد وحُذفت "+r.merged+" نسخة ونُقل "+r.moved_records+" سجل مرتبط");const _b=await api("bootstrap",{});state.data=(_b&&_b.data)||_b||{}}
    else{const recs=g.ids.map(id=>(state.data.employees||[]).find(e=>e.id===id)).filter(Boolean).sort((a,b)=>empCompleteness(b)-empCompleteness(a));const keeper=recs[0];recs.slice(1).forEach(d=>{Object.keys(d).forEach(k=>{if((keeper[k]===""||keeper[k]==null)&&d[k]&&k!=="id")keeper[k]=d[k]});Object.values(state.data).forEach(rows=>{if(Array.isArray(rows))rows.forEach(r=>{if(r.employee_id===d.id)r.employee_id=keeper.id})})});state.data.employees=(state.data.employees||[]).filter(e=>e.id===keeper.id||!g.ids.includes(e.id));audit("دمج موظفين مكررين","ملفات العاملين",keeper.id,(recs.length-1)+" نسخة");saveDemo();toast("تم الدمج محليًا")}
    closeModal();render();
  }catch(err){toast(err.message)}});
@@ -664,7 +664,7 @@ $("#loginForm").onsubmit=async e=>{
  const username=$("#loginUser").value.trim(),password=$("#loginPass").value,btn=$("#loginForm button[type=submit], #loginForm button"),oldText=btn?btn.textContent:"";
  if(btn){btn.disabled=true;btn.textContent="جارٍ تسجيل الدخول…"}
  try{
-  if(apiMode()){const out=await api("login",{username,password});state.token=out.token;localStorage.setItem("hr_token",out.token);localStorage.setItem("hr_user",JSON.stringify(out.user));const data=out.data||(await api("bootstrap")).data;await enterApp(out.user,data)}
+  if(apiMode()){const out=await api("login",{username,password});state.token=out.token;localStorage.setItem("hr_token",out.token);localStorage.setItem("hr_user",JSON.stringify(out.user));const _b=out.data?null:await api("bootstrap");const data=out.data||(_b&&_b.data)||_b||{};await enterApp(out.user,data)}
   else if(demoMode()){const data=loadDemo(),normId=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9a-zA-Z_.-]/g,"").replace(/^(?:\+?966|00966)/,"0"),user=(data.users||[]).find(u=>{if(u.status!=="نشط")return false;const emp=(data.employees||[]).find(e=>e.id===u.employee_id)||{};return [u.username,emp.national_id,emp.mobile].some(v=>v&&(String(v).toLowerCase()===username.toLowerCase()||normId(v)===normId(username)))});if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
   else throw new Error("النظام غير مربوط بالخادم، راجع مدير النظام")
  }catch(err){$("#loginError").textContent=err.message}
@@ -679,6 +679,29 @@ $("#alertsBtn").onclick=()=>{state.module="alerts";render()};
 $("#importFile").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
 if(demoMode()){$("#demoBox").innerHTML="<b>وضع تجريبي ببيانات وهمية</b><span>admin / hr / payroll / manager / viewer — كلمة المرور: demo123</span>"}else if(!apiMode()){$("#demoBox").innerHTML="<b>النظام غير مربوط بالخادم</b><span>راجع مدير النظام قبل تسجيل الدخول.</span>"}
 
-// استعادة الجلسة عند فتح/تنشيط الصفحة
-(async()=>{if(!apiMode()||!state.token)return;try{const boot=await api("bootstrap");const saved=JSON.parse(localStorage.getItem("hr_user")||"null");const user=boot.user||saved;if(!user)throw new Error("session");localStorage.setItem("hr_user",JSON.stringify(user));await enterApp(user,boot.data)}catch(e){state.token="";localStorage.removeItem("hr_token");localStorage.removeItem("hr_user");sessionStorage.removeItem("hr_token")}})();
+// استعادة الجلسة عند فتح/تنشيط الصفحة — مرنة ضد أخطاء الشبكة/الخادم المؤقتة
+(async()=>{if(!apiMode()||!state.token)return;
+ const saved=(()=>{try{return JSON.parse(localStorage.getItem("hr_user")||"null")}catch(e){return null}})();
+ // إظهار التطبيق فورًا بالمستخدم المحفوظ، والبيانات تُحمّل في الخلفية
+ if(saved){try{await enterApp(saved,state.data&&Object.keys(state.data).length?state.data:{})}catch(e){console.warn("restore render",e)}}
+ const isSessionError=e=>/انتهت الجلسة|المستخدم غير نشط|session|unauthorized/i.test(String(e&&e.message||e||""));
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const boot=await api("bootstrap");
+   // تطبيع شكل الرد: {data:{...},user} أو {...collections} أو {data:{...}}
+   const data=(boot&&boot.data&&typeof boot.data==="object")?boot.data:(boot&&typeof boot==="object"?boot:{});
+   const user=(boot&&boot.user)||saved;
+   if(!user)throw new Error("session");
+   localStorage.setItem("hr_user",JSON.stringify(user));
+   await enterApp(user,data);
+   return;
+  }catch(e){
+   if(isSessionError(e)){state.token="";localStorage.removeItem("hr_token");localStorage.removeItem("hr_user");sessionStorage.removeItem("hr_token");location.reload();return}
+   console.warn("bootstrap attempt",attempt+1,e);
+   if(attempt<2)await new Promise(r=>setTimeout(r,1500*(attempt+1)));
+  }
+ }
+ // خطأ مؤقت: نبقي التوكن والتطبيق ظاهرًا، والمحاولة التالية عند التنشيط
+ if(saved&&typeof toast==="function")toast("تعذر تحميل البيانات مؤقتًا، جلستك محفوظة — حدّث الصفحة للمحاولة");
+})();
 })();
